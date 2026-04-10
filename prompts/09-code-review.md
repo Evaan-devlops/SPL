@@ -1,65 +1,143 @@
 # Code Review Prompt
 
-Run this review after implementation, before marking work done.
+Run this after implementation, before reporting done. Work through every applicable section.
+Flag every issue with `file:line — category — fix`. No issue without a location.
 
-The goal is to catch overengineering, duplication, abstraction debt, and missing failure handling — not just correctness.
+Severity:
+- **MUST FIX** — blocks done. Fix before reporting.
+- **SHOULD FIX** — fix now if low effort. Report in GAPS_FOUND if deferred.
+- **NOTE** — log and move on.
 
 ---
 
-## Review checklist
+## 1. Clean, minimal code (MUST FIX if violated)
 
-### 1. Smallest solution?
-- Is this the minimal implementation that satisfies the requirement?
-- Could any file, class, hook, or service be removed without breaking behavior?
-- Are there speculative features added beyond what was asked?
+Remove waste. Do not over-optimize. Readable and explicit beats terse and clever.
 
-### 2. Unnecessary structure?
-- Any file created that is not clearly needed?
-- Any class or base class introduced without more than one concrete use?
-- Any hook, service, or utility that exists for a single call site?
+**Remove:**
+- [ ] Files, functions, classes, hooks, or services with only one caller and no clear reuse case.
+- [ ] Unused function parameters, imports, and variables.
+- [ ] Commented-out code blocks.
+- [ ] `console.log`, `print`, or debug statements.
+- [ ] TODO/FIXME that should have been resolved during this task.
+- [ ] Wrapper functions that do nothing but call one other function — inline them.
+- [ ] Abstractions, interfaces, or base classes with only one implementation — flatten them.
+- [ ] Speculative features added beyond what the task required.
 
-### 3. Duplicate logic?
-- Are the same transforms, validations, or parsers written more than once?
-- Does the frontend duplicate logic already enforced by the backend schema?
-- Are there repeated class strings, conditions, or fetch patterns that should be extracted?
+**Do NOT remove or shorten:**
+- [ ] Error handling and validation — never cut these to reduce line count.
+- [ ] Meaningful variable names — no single-letter vars outside loop counters.
+- [ ] Readability — a clear 10-line function beats a clever 3-liner that needs a comment to explain it.
+- [ ] Necessary comments that explain *why* (not *what*) for non-obvious logic.
 
-### 4. Avoidable abstraction?
-- Is any abstraction layer used only once?
-- Would the code be simpler and equally correct as a direct call?
-- Are interfaces or adapters added before there is more than one implementation?
+---
 
-### 5. Typing gaps?
-- Are all function parameters and return types explicit?
-- Are API response types defined and consumed (not typed as `any` or untyped)?
-- Are Pydantic schemas used at all backend boundaries?
-- Are TypeScript types defined for all API contracts and shared state?
+## 2. Code size (MUST FIX if over limit)
 
-### 6. Failure handling?
-- Are all async paths covered with error states?
-- Do all route handlers return structured errors on failure?
-- Are WebSocket and streaming paths protected against partial/malformed data?
-- Are external calls (AI provider, DB, vector store) guarded with explicit failure handling?
-- Is any error silently swallowed?
+- [ ] Any file over 400 lines? Split by responsibility.
+- [ ] Any function over 40 lines? Extract sub-functions.
+- [ ] Any nesting deeper than 4 levels? Flatten with early returns or extracted helpers.
 
-### 7. Code size?
-- Any file over 400 lines? Flag it.
-- Any function over 50 lines? Flag it.
-- Any nesting deeper than 4 levels? Flag it.
+---
 
-### 8. No hardcoded values?
-- No secrets, base URLs, model IDs, or magic numbers in logic files.
-- All config resolved through settings module (backend) or env wrapper (frontend).
+## 3. Duplication (MUST FIX if duplicated)
+
+- [ ] Same logic written more than once across files? Extract to shared util.
+- [ ] Frontend duplicating validation already enforced by backend schema? Remove frontend copy.
+- [ ] Same Tailwind class pattern repeated 2+ times? Extract to `cn()` variant or component.
+- [ ] Same error message string in multiple places? Centralise in `errors.ts`.
+
+---
+
+## 4. Typing (MUST FIX if untyped)
+
+**Both layers:**
+- [ ] Every function has explicit parameter types and return type.
+- [ ] No `any`. No untyped `unknown` passed through without a type guard.
+- [ ] All API request/response shapes are typed — not inferred from raw fetch/response.
+
+**Backend:**
+- [ ] All routes have `response_model=`. No raw dicts returned.
+- [ ] All request bodies are Pydantic schemas.
+- [ ] Services return typed models, not dicts.
+
+**Frontend:**
+- [ ] All API call functions are typed (`ApiResult<T>`).
+- [ ] All Zustand store state is typed with explicit interface.
+- [ ] Component props are typed — no implicit `any` from missing prop types.
+
+---
+
+## 5. Architecture compliance (MUST FIX if violated)
+
+**Backend hard rules:**
+- [ ] No `os.getenv()` outside `app/core/config.py`.
+- [ ] Route handlers are thin: validate → resolve deps → call service → return. No business logic.
+- [ ] Business logic is in `service.py` — not in `router.py` or `repository.py`.
+- [ ] DB queries are in `repository.py` — services do not query DB directly.
+- [ ] Provider errors (LLM, DB, HTTP) are caught in services and converted to `HTTPException` with user-safe messages. No raw SDK exceptions reach routes.
+- [ ] No stack traces or internal detail in API error responses.
+- [ ] Streaming uses typed event models (`start`, `delta`, `final`, `error`) — not ad hoc strings.
+
+**Frontend hard rules:**
+- [ ] No `fetch()` outside `src/lib/http/client.ts`.
+- [ ] No `import.meta.env` outside `src/lib/env.ts`.
+- [ ] No JSON parsing or shape validation in Zustand stores or hooks — only in `api/schemas.ts`.
+- [ ] Domain state in `<feature>.store.ts`, UI state in `ui.store.ts` — not mixed.
+- [ ] Components use narrow selectors — no whole-store subscriptions.
+- [ ] Every component handles loading, error, and empty states.
+
+---
+
+## 6. Failure handling (MUST FIX if missing)
+
+- [ ] Every `async` function has explicit error handling — nothing silently swallowed.
+- [ ] All external calls (LLM, DB, vector store, HTTP) have timeout config and failure handling.
+- [ ] WebSocket and streaming paths handle partial, malformed, and aborted data.
+- [ ] Frontend: every API call result is checked (`if (!result.ok)`) before accessing data.
+- [ ] No unhandled promise rejections.
+
+---
+
+## 7. Security (MUST FIX if violated)
+
+- [ ] No secrets, API keys, or tokens hardcoded anywhere — all from config/env.
+- [ ] No user input concatenated directly into system prompts — sanitized first.
+- [ ] No sensitive data (keys, tokens, passwords) in logs or error responses.
+- [ ] All LLM-calling endpoints require authentication.
+- [ ] User input `max_length` enforced in Pydantic schema before reaching service.
+- [ ] LLM output sanitized before frontend HTML rendering.
+
+---
+
+## 8. Performance (SHOULD FIX)
+
+- [ ] No DB queries inside loops — use `selectinload`/`joinedload` for relationships.
+- [ ] No LLM calls inside loops — batch where provider supports it.
+- [ ] `max_tokens` set explicitly on every LLM call.
+- [ ] No re-embedding content that already has embeddings.
+- [ ] Frontend: user-input-triggered API calls are debounced (≥300ms).
+- [ ] No polling where a single fetch or websocket would suffice.
+
+---
+
+## 9. Config and docs (SHOULD FIX)
+
+- [ ] `.env.example` updated for any new env vars.
+- [ ] README updated if setup or run behavior changed.
+- [ ] No magic numbers in logic — named constants or config values.
 
 ---
 
 ## Output format
 
-For each flag:
-- **File + line** where the issue appears
-- **Category** (overengineering / duplication / abstraction / typing / failure handling / size / config)
-- **Fix** — specific change needed or "justify or remove"
+List every flagged item as:
 
-Severity levels:
-- **MUST FIX** — blocks done criteria
-- **SHOULD FIX** — fix now if low effort
-- **NOTE** — acknowledge, fix later
+```
+MUST FIX   file:line — category — specific fix required
+SHOULD FIX file:line — category — specific fix required
+NOTE       file:line — category — observation
+```
+
+If nothing to flag in a section, write `✓` next to the section heading and move on.
+No issue without a file:line reference. No vague flags like "consider refactoring".

@@ -5,6 +5,7 @@ Create an implementation plan as small, testable tasks.
 For each task include:
 
 1. Objective
+
 - What outcome this task delivers.
 
 2. Files to create/update
@@ -63,18 +64,35 @@ This file will be auto-loaded by Claude Code at the start of every session. It m
 - Data: [describe or "None"]
 - AI / RAG / Agents: [describe or "None"]
 
-## Superpowers-lite rules (always active)
+## Superpowers-lite rules
 
-Read and follow all of these before any action:
+### Core rules — always load at session start
+
+These are small and universal. Read them once before any work:
 
 - superpowers-lite/prompts/00-system.md
 - superpowers-lite/rules/coding-standards.md
-- superpowers-lite/rules/backend-rules.md
-- superpowers-lite/rules/ui-rules.md
-- superpowers-lite/rules/api-contracts.md
-- superpowers-lite/rules/env-rules.md
 - superpowers-lite/rules/naming.md
+- superpowers-lite/rules/env-rules.md
+- superpowers-lite/rules/api-contracts.md
 - superpowers-lite/rules/done-criteria.md
+
+### On-demand rules — load only when the task type matches
+
+Do NOT load these at session start. Read the relevant file only when you are about to do that type of work.
+
+| When you are about to... | Read this file |
+|--------------------------|----------------|
+| Write any backend code | `superpowers-lite/rules/backend-architecture-rules.md` |
+| Write or modify Tailwind classes in any component | `superpowers-lite/rules/tailwind-rules.md` |
+| Implement lazy loading, streaming UI, error surface, or fake backend | `superpowers-lite/rules/frontend-ux-rules.md` |
+| Write API call functions, HTTP client, or feature API modules | `superpowers-lite/rules/http-layer-rules.md` |
+| Write or modify a Zustand store | `superpowers-lite/rules/zustand-rules.md` |
+| Need exact backend code shapes (routes, services, DI) | `superpowers-lite/docs/fastapi-pattern.md` |
+| Need exact frontend HTTP/API layer code shapes | `superpowers-lite/docs/http-layer-pattern.md` |
+| Need exact React component/hook/store code shapes | `superpowers-lite/docs/react-pattern.md` |
+| Adding auth, handling user→LLM input, or adding any new endpoint | `superpowers-lite/rules/security-rules.md` |
+| Writing DB queries, LLM service calls, or embedding pipelines | `superpowers-lite/rules/performance-rules.md` |
 
 ## Project facts
 

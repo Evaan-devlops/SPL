@@ -23,12 +23,21 @@
 
 ```
 your-app/
-  frontend/        React + TypeScript + Vite + Tailwind
-  backend/         FastAPI
-  data/            (if applicable)
+  frontend/                    React + TypeScript + Vite + Tailwind
+    src/
+      features/<feature>/      one folder per feature
+      lib/http/                HTTP client + error mapping
+      stores/                  ui.store.ts (toasts, UI state)
+  backend/                     FastAPI
+    app/
+      features/<feature>/      router.py + service.py + schemas.py
+      api/                     router.py (mounts all) + deps.py
+      core/                    config.py + logging.py + errors.py
+      db/                      session.py
+  data/                        (if applicable)
 ```
 
-Key backend modules:
+Key backend features:
 Key frontend pages:
 External providers:
 
@@ -50,8 +59,12 @@ External providers:
 #### Task 1 — [Task name]
 - **Objective:** What this delivers
 - **Lane:** Backend / Frontend / Both / Data
+- **Critical:** Yes / No — Yes triggers a cross-agent review after implementation
 - **Files to create/update:**
-  - `backend/app/routers/x.py`
+  - `backend/app/features/x/router.py`
+  - `backend/app/features/x/service.py`
+  - `backend/app/features/x/schemas.py`
+  - `frontend/src/features/x/api/xApi.ts`
   - `frontend/src/pages/X.tsx`
 - **Dependencies:** None / Task N
 - **Verification:** `pytest` / `npm run test` / manual step

@@ -53,6 +53,16 @@ Write tests before implementation. Every feature and bug fix follows this cycle:
 - When fixing a bug: write a test that reproduces it first, then fix.
 - No "done" unless tests pass and coverage is at 80%+.
 
+## Test scope discipline (token efficiency)
+
+Write tests for critical paths only. Avoid verbose, low-value tests:
+
+- **Test:** auth flows, service logic, error responses, state transitions, API contract shapes
+- **Skip:** trivial getters/setters, pure pass-through wrappers, framework boilerplate
+- **One test file per feature module** — not one test file per file in the module.
+- **Prefer integration tests over unit tests** for backend routes — one test that calls the real stack is worth more than three mocks.
+- Keep test files under 200 lines. If a test file grows beyond that, split by scenario group, not by file size.
+
 ---
 
 ## Verification commands

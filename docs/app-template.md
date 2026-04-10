@@ -10,13 +10,13 @@ Use `templates/fullstack-ai-app/` as a baseline for new projects.
 - RAG and agent skeleton modules
 - Docker Compose and Makefile for local development
 
-## Typical customization steps
+## Setup steps
 
-1. Rename app identifiers in env and README files.
-2. Replace sample chat feature with your domain features.
-3. Extend backend services and schemas.
-4. Implement real AI provider and vector store adapters.
-5. Add persistence/auth as required.
+1. Copy `SPL/templates/CLAUDE.md` to your project root.
+2. Fill in the placeholders: project name, database, AI provider, SPL path.
+3. Rename app identifiers in env and README files.
+4. Replace sample chat feature with your domain features.
+5. Write your idea in `idea.md`, then say `process idea.md` to begin.
 
 ## Guardrails
 

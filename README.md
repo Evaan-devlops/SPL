@@ -1,420 +1,400 @@
-# Superpowers Lite
+# Superpowers Lite (SPL)
 
-A lightweight, prompt-and-rules framework for building full-stack AI applications with Claude Code.
+A prompt-and-rules framework for building full-stack AI applications with Claude Code.
 
-**Stack:** React + TypeScript + Vite + Tailwind (frontend) · FastAPI (backend) · optional data layer
+**Stack:** React + TypeScript + Vite + Tailwind · FastAPI · optional data layer
 
-It contains no code — only markdown prompts, rules, and templates that tell Claude Code exactly how to build, test, review, and verify your application.
+SPL contains no code — only markdown prompts, rules, and templates that tell Claude Code exactly how to plan, build, test, review, and verify your application. It always runs paired with **faststack-mcp**, which lets Claude navigate your codebase without reading files blindly.
 
 ---
 
 ## Table of Contents
 
-1. [Setup](#setup)
-2. [How to develop an application](#how-to-develop-an-application)
-3. [What to feed Claude — by scope](#what-to-feed-claude--by-scope)
-4. [Mandatory vs optional — quick reference](#mandatory-vs-optional--quick-reference)
-5. [Prompt files reference](#prompt-files-reference)
-6. [Rule files reference](#rule-files-reference)
+1. [Prerequisites](#prerequisites)
+2. [Installation](#installation)
+3. [Start a new project — step by step](#start-a-new-project--step-by-step)
+4. [Daily workflow](#daily-workflow)
+5. [How Claude builds — phases](#how-claude-builds--phases)
+6. [Sub-agent system](#sub-agent-system)
+7. [File reference](#file-reference)
 
 ---
 
-## Setup
+## Prerequisites
 
-### Step 1 — Get superpowers-lite
+- [Claude Code](https://claude.ai/code) installed and running
+- Python 3.11+ (for faststack-mcp)
+- Node.js 20+ (for frontend projects)
 
-Clone this repo once. You reference it from every project — do not copy it into each project.
+---
+
+## Installation
+
+### 1. Clone SPL
 
 ```bash
-git clone https://github.com/Evaan-devlops/mcp.git superpowers-lite
+git clone https://github.com/Evaan-devlops/SPL.git
 ```
 
-Or install via pip if you are also using faststack-mcp:
+Keep this folder somewhere permanent — **do not copy it into each project**. All projects point to one shared SPL folder.
+
+To update SPL:
 
 ```bash
-pip install "git+https://github.com/Evaan-devlops/mcp.git"
+cd SPL
+git pull origin main
 ```
 
-### Step 2 — Set up a new project
-
-Create your project folder. Then tell Claude Code to use this framework:
-
-```text
-Read all files in superpowers-lite/prompts/ and superpowers-lite/rules/ before doing any work.
-Start with prompts/00-system.md.
-My project is at: [your project path]
-```
-
-Claude will now follow the framework's rules for every action in this session.
-
-### Step 3 — Your three project root files (auto-created on "Plan approved")
-
-When you say **"Plan approved"** at the end of planning, Claude automatically creates three files at your application root. You do not create these manually.
-
-| File | Purpose | Template |
-|------|---------|----------|
-| `CLAUDE.md` | Auto-loaded every session — stack, rules, project facts | Generated from planning output |
-| `progress.md` | Tracks full application development — architecture, features, risks, gaps | `docs/progress-template.md` |
-| `idea.md` | Your only input file — write anything in plain language, say "process idea.md" to act | `docs/idea-template.md` |
-
-**`idea.md` is your only interaction point — before and after coding starts.**
-
-The flow:
-```
-idea.md  →  "process idea.md"  →  planning.md  →  review  →  edit idea.md  →  repeat
-                                                                     ↓
-                                                             "Plan approved"
-                                                                     ↓
-                                              CLAUDE.md + progress.md created → coding starts
-```
-
-- Write raw ideas in `idea.md` in plain language
-- Claude generates/updates `planning.md` — the structured task plan you review
-- Refine `idea.md` and reprocess as many times as needed until `planning.md` is right
-- `CLAUDE.md` is only created after you approve — never before
-- After coding starts, new entries in `idea.md` still work the same way
-
-### Step 4 — Confirm Claude has loaded the framework
-
-Ask Claude:
-
-```text
-Summarize the rules from superpowers-lite before we start.
-```
-
-If Claude can summarize the stack, lanes, coding standards, and done criteria correctly, you are ready to build.
+Run this before starting a new project to get the latest rules.
 
 ---
 
-## How to develop an application
+### 2. Install faststack-mcp
 
-Use these phases in order. Each phase maps to a specific prompt file. Feed Claude the relevant prompt before starting that phase.
+```bash
+pip install "git+https://github.com/Evaan-devlops/faststack-mcp.git"
+```
+
+Add to your Claude Code MCP config (`~/.claude/mcp_config.json` or equivalent):
+
+```json
+{
+  "mcpServers": {
+    "faststack": {
+      "command": "faststack-mcp"
+    }
+  }
+}
+```
+
+Restart Claude Code after adding this.
 
 ---
 
-### Phase 1 — Discovery (mandatory, before any code)
+## Start a new project — step by step
 
-**Purpose:** Define exactly what you are building before Claude writes a single line.
+### Step 1 — Create your project folder
 
-**Feed Claude:**
-```text
-Use prompts/01-discovery.md and answer all sections for this feature: [describe feature]
+```
+mkdir my-app
+cd my-app
 ```
 
-**What it produces:**
-- Feature goal and exact inputs/outputs
-- All pages, UI states, and user flows
+---
+
+### Step 2 — Copy and fill in CLAUDE.md
+
+```bash
+cp /path/to/SPL/templates/CLAUDE.md ./CLAUDE.md
+```
+
+Open `CLAUDE.md` and fill in the four placeholders at the top:
+
+```
+Name:        my-app
+Database:    PostgreSQL          ← or SQLite / none
+AI provider: Anthropic           ← or OpenAI / none
+SPL path:    /path/to/SPL        ← absolute path to your SPL folder
+```
+
+**This is the only setup step.** CLAUDE.md is auto-loaded by Claude Code at every session start. It tells Claude the project stack, where SPL lives, and what to do at each workflow stage. You never need to manually tell Claude where SPL is again.
+
+---
+
+### Step 3 — Write your idea in idea.md
+
+Copy the idea template:
+
+```bash
+cp /path/to/SPL/docs/idea-template.md ./idea.md
+```
+
+Open `idea.md` and write in plain language — no structure required:
+
+```
+I want to build a document chat app.
+Users upload a PDF, ask questions, get answers sourced from the document.
+No login needed for now.
+```
+
+Write as much or as little as you know. You can refine it later.
+
+---
+
+### Step 4 — Open the project in Claude Code
+
+Open your project folder (`my-app/`) as the working directory in Claude Code.
+CLAUDE.md loads automatically. No further setup needed.
+
+---
+
+### Step 5 — Say "process idea.md"
+
+```
+process idea.md
+```
+
+Claude reads `idea.md`, runs the idea processor, and creates `planning.md` in your project folder.
+
+`planning.md` contains:
+- Feature breakdown by lane (Frontend / Backend / Data)
 - API contracts (method, path, request/response shape)
-- WebSocket/streaming message format (if applicable)
-- Error cases per layer
-- LLM/RAG/agent boundaries (if applicable)
-- All env vars needed
-- File plan grouped by lane (FE / BE / DATA)
-
-**Do not skip this.** If discovery is incomplete, Claude will make assumptions that cost you rework.
+- Task list with exact file paths and done criteria
+- Risk flags
 
 ---
 
-### Phase 2 — Planning (mandatory, before any code)
+### Step 6 — Review planning.md and iterate
 
-**Purpose:** Break the feature into small, verifiable tasks with exact file paths. Also generates `CLAUDE.md` for the project.
+Read `planning.md`. If something is wrong or missing:
+1. Edit `idea.md` — add requirements, change scope, clarify details
+2. Say `process idea.md` again
+3. Claude updates `planning.md`
 
-**Feed Claude:**
-```text
-Use prompts/02-planning.md to create a task plan for what we defined in discovery.
+Repeat until the plan looks right.
+
+```
+idea.md  →  "process idea.md"  →  planning.md  →  review
+   ↑                                                   |
+   └─────────── edit and refine ──────────────────────┘
+                        ↓ when satisfied
+                "approved planning.md"
 ```
 
-**What it produces:**
-- Milestones
-- Task list — each task has: objective, exact files, dependencies, verification commands, done criteria
-- Risk and mitigation notes
-- Verification matrix
-- `CLAUDE.md` — auto-generated for your project root, pre-filled from discovery output
-
-**Review the plan.** When you are happy with it, say:
-
-> **"Plan approved"**
-
-Claude will then: save `CLAUDE.md` to the project root, initialize `progress.md`, and start Phase 3 — Task 1.
-
 ---
 
-### Phase 3 — TDD + Implementation (mandatory)
+### Step 7 — Say "approved planning.md"
 
-Run these two prompts together for every task.
-
-#### 3a — Test-driven development
-
-**Feed Claude:**
-```text
-Use prompts/05-tdd.md. For task [X], write the failing test first before any implementation.
+```
+approved planning.md
 ```
 
-Cycle: RED (failing test) → GREEN (minimal implementation) → IMPROVE (refactor) → VERIFY (80%+ coverage).
+Claude will:
+1. Index your project with faststack-mcp (`index_folder`)
+2. Create `progress.md` (your full development log)
+3. Start implementing from Task 1 in `planning.md`
 
-#### 3b — Implementation
+Your project folder will look like this:
 
-**Feed Claude:**
-```text
-Use prompts/03-implementation.md to implement task [X].
+```
+my-app/
+  CLAUDE.md          ← auto-loaded every session (you filled this in)
+  idea.md            ← your input file — edit anytime
+  planning.md        ← task plan — review before approving
+  progress.md        ← full development log — maintained by Claude
+  frontend/          ← React app
+  backend/           ← FastAPI app
 ```
 
-Claude must:
-- Use exact file paths
-- Keep code minimal, typed, and error-handled
-- Update `.env.example` if new env vars are added
-- Update `progress.md` after each meaningful step
-
-**Claude updates `progress.md` continuously during this phase — not at the end.**
-
 ---
 
-### Phase 4 — Debugging (when issues arise)
+### Step 8 — Watch it build
 
-**Feed Claude:**
-```text
-Use prompts/04-debugging.md. The issue is: [describe exact symptom, input, expected vs actual]
+Claude implements each task in `planning.md` using this pipeline:
+
+```
+Write tests first (RED) → implement to pass (GREEN) → refactor → verify
+→ self-review (09-code-review.md) → update progress.md → next task
 ```
 
-**What it produces:**
-- Reproduction steps
-- Root cause isolated to exact layer (FE / BE / external provider)
-- Small, targeted fix
-- Regression check (test or verification command)
-- Any risky areas found during debugging → logged to `progress.md`
+For large tasks (3+ files or a complete feature layer), Claude spawns sub-agents — one per layer — to keep work scoped and context clean.
 
----
+Every 3 milestones, Claude stops and outputs:
 
-### Phase 5 — Code Review (mandatory, after implementation)
-
-**Feed Claude:**
-```text
-Use prompts/09-code-review.md. Review what was just implemented.
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3 MILESTONES DONE — TYPE /compact NOW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
-**What it checks:**
-- Is this the smallest solution?
-- Any unnecessary files, classes, hooks, or services?
-- Duplicate logic or transforms?
-- Typing gaps?
-- Unguarded failure paths?
-- Files or functions over size limits?
-
-Each issue is flagged as MUST FIX / SHOULD FIX / NOTE.
+Type `/compact` when you see this. It compresses conversation history using `progress.md` as the memory anchor, keeping Claude fast on long sessions.
 
 ---
 
-### Phase 6 — Verification and Done (mandatory)
+## Daily workflow
 
-**Feed Claude:**
-```text
-Use prompts/08-verify.md and rules/done-criteria.md. Verify this task is complete.
-```
+After "approved planning.md", your main interaction point is `idea.md`.
 
-**What it checks:**
-- Frontend starts (`npm run dev`)
-- Backend starts (FastAPI)
-- Health endpoint responds
-- API contracts match between FE and BE
-- No secrets committed
-- `.env.example` updated
-- `progress.md` is current with all changes, extra features, and risky areas
-- Tests pass and coverage is at 80%+
+**Each session:**
 
-**Task is not done until all applicable criteria pass.**
+1. Open project in Claude Code — CLAUDE.md loads automatically
+2. Write anything new in `idea.md`:
+   - A new feature: *"Add user authentication with JWT"*
+   - A change: *"Make the upload limit 50MB instead of 10MB"*
+   - A bug: *"The PDF parser crashes on scanned PDFs"*
+   - A question: *"How does the retrieval pipeline work?"*
+3. Say `process idea.md`
+4. For new features/changes: Claude updates `planning.md`, you review, say `approved planning.md` to build
+5. For bugs: Claude debugs and fixes directly
+6. For questions: Claude answers from `progress.md` and code — no file browsing
 
----
+Processed entries are marked `[processed — date]` in `idea.md` and never deleted, giving you a full history of your decisions.
 
-## What to feed Claude — by scope
+**Resuming after a break:**
 
-This section tells you exactly which files to point Claude to depending on what you are working on.
+Claude reads `progress.md → Current State` and `Resume Point` to restore full context — no need to re-explain what was built. This is the purpose of `progress.md`.
 
 ---
 
-### Overall application (always feed these)
+## How Claude builds — phases
 
-These apply to every session, every feature, every project.
+These happen automatically. Understanding them helps you know what Claude is doing.
 
-| When | Feed Claude |
+---
+
+### Phase 1 — Idea processing
+
+Triggered by: `process idea.md`
+
+Claude reads `idea.md` and produces `planning.md` with:
+- Feature goal and exact inputs/outputs
+- Lane breakdown (FE / BE / DATA)
+- API contracts (endpoint, request shape, response shape)
+- Task list with file paths, dependencies, and done criteria
+- Risk flags and mitigations
+
+Prompt: `prompts/10-idea-processor.md`
+
+---
+
+### Phase 2 — TDD + Implementation
+
+Triggered by: `approved planning.md`
+
+For each task:
+1. **RED** — write a failing test that defines the expected behavior
+2. **GREEN** — write the minimal implementation that makes it pass
+3. **IMPROVE** — refactor without changing behavior
+4. **VERIFY** — run coverage, target ≥ 80% on changed code
+
+Then: self-review against `prompts/09-code-review.md` and update `progress.md`.
+
+Prompt: `prompts/03-implementation.md`, `prompts/05-tdd.md`
+
+---
+
+### Phase 3 — Code review (after every implementation)
+
+Claude checks its own work before reporting done:
+- Is this the minimal implementation? Any dead code, unused imports, debug statements?
+- Architecture compliance: thin route handlers, no fetch outside client.ts, etc.
+- Typing: all parameters, returns, and API shapes typed — no `any`
+- Failure handling: every async path covered, no silent swallows
+- Security: no hardcoded secrets, user input sanitized, LLM endpoints authenticated
+- Performance: no N+1 queries, LLM calls not in loops, debounce on user-input triggers
+
+Each issue flagged as `MUST FIX` (blocks done) / `SHOULD FIX` / `NOTE`.
+
+Prompt: `prompts/09-code-review.md`
+
+---
+
+### Phase 4 — Verification
+
+Before any task is marked done, Claude verifies:
+
+**Backend:** `ruff check app/ && mypy app/` — zero errors
+**Frontend:** `tsc --noEmit` — zero errors
+**Tests:** `pytest tests/ -x --tb=short` + `npx vitest run` — all pass, coverage ≥ 80%
+
+No task is done without all applicable checks passing.
+
+---
+
+### Phase 5 — Debugging
+
+Triggered by: describing a bug in `idea.md` or directly
+
+Claude:
+1. Reproduces the issue with exact steps and input
+2. Isolates the failing layer (FE / API client / BE service / external provider)
+3. Fixes the root cause — not the symptom
+4. Writes a regression test
+5. Logs any risky areas found in `progress.md`
+
+Prompt: `prompts/04-debugging.md`
+
+---
+
+## Sub-agent system
+
+For large tasks, Claude spawns scoped sub-agents instead of doing everything in one context window. This keeps each agent focused and the orchestrator context clean.
+
+**When sub-agents are spawned:**
+- Task touches 3+ files in one layer, OR covers a complete feature layer
+- Work is fully scoped to one folder: `frontend/`, `backend/`, or `tests/`
+
+**Sub-agents available:**
+
+| Agent | Folder | Rules file |
+|-------|--------|------------|
+| Frontend | `frontend/` | `templates/agent-system/frontend-agents.md` |
+| Backend | `backend/` | `templates/agent-system/backend-agents.md` |
+| Tests | `tests/` | `templates/agent-system/tests-agents.md` |
+| Cross-cutting | project root | `templates/agent-system/agents.md` |
+| Review (critical tasks) | read-only | `templates/agent-system/review-agents.md` |
+
+Tasks marked `Critical: Yes` in `planning.md` (auth, LLM endpoints, payment flows) get an independent review agent after implementation. The orchestrator cannot proceed until it returns `VERDICT: APPROVED`.
+
+Full orchestration rules: `templates/agent-system/CLAUDE-orchestration-section.md`
+
+---
+
+## File reference
+
+### Prompts — when Claude uses each one
+
+| File | Triggered by |
 |------|-------------|
-| Session start | `prompts/00-system.md` |
-| Before any feature | `prompts/01-discovery.md` |
-| Before coding | `prompts/02-planning.md` |
-| During coding | `prompts/03-implementation.md` |
-| After coding | `prompts/09-code-review.md` |
-| Before marking done | `prompts/08-verify.md`, `rules/done-criteria.md` |
-| Always active | `rules/coding-standards.md`, `rules/env-rules.md`, `rules/naming.md` |
-| Always maintained | `progress.md` (project root) |
+| `prompts/00-system.md` | Session start — core rules, faststack-mcp protocol, progress.md structure |
+| `prompts/01-discovery.md` | Built into idea processing — feature scoping |
+| `prompts/02-planning.md` | Built into idea processing — task plan format |
+| `prompts/03-implementation.md` | After `approved planning.md` |
+| `prompts/04-debugging.md` | Bug reports |
+| `prompts/05-tdd.md` | Every new feature or bug fix |
+| `prompts/06-rag.md` | RAG features only |
+| `prompts/07-agent.md` | LLM agent features only |
+| `prompts/08-verify.md` | Before marking any task done |
+| `prompts/09-code-review.md` | After every implementation, before reporting done |
+| `prompts/10-idea-processor.md` | Every `process idea.md` |
 
 ---
 
-### Backend specific
+### Rules — loaded on-demand, not at every session start
 
-Feed these when working on FastAPI routes, services, schemas, or any backend logic.
-
-| What | Feed Claude |
+| File | Load when... |
 |------|-------------|
-| Route / service architecture | `rules/backend-rules.md` |
-| Request / response schema | `rules/api-contracts.md` |
-| FastAPI patterns reference | `docs/fastapi-pattern.md` |
-| Python coding standards | `rules/coding-standards.md` (FastAPI / Python section) |
-
-**Key backend rules enforced:**
-- Thin route handlers — business logic in services only
-- Pydantic at all boundaries
-- Provider-specific code isolated in `app/ai/providers/`
-- Structured error responses and centralized logging
-- Health endpoint at `/api/v1/health`
-
----
-
-### Frontend specific
-
-Feed these when working on React components, hooks, API client, state, or UI.
-
-| What | Feed Claude |
-|------|-------------|
-| Component / hook architecture | `rules/ui-rules.md` |
-| API contract sync | `rules/api-contracts.md` |
-| React patterns reference | `docs/react-pattern.md` |
-| TypeScript / Tailwind standards | `rules/coding-standards.md` (React / TypeScript / Tailwind section) |
-
-**Key frontend rules enforced:**
-- Strict TypeScript — no `any`
-- Loading, empty, and error states required for every async path
-- Business logic in hooks/services, not components
-- Central typed API client — no inline fetch calls in components
-- Env access only through `src/lib/env.ts`
+| `rules/coding-standards.md` | Always active — clean code, minimal code, layer standards |
+| `rules/done-criteria.md` | Always active — checklist before any task is done |
+| `rules/api-contracts.md` | Always active — error shape, versioned prefix, contract sync |
+| `rules/naming.md` | Always active — file, folder, function naming |
+| `rules/env-rules.md` | Always active — no secrets committed, `.env.example` updated |
+| `rules/backend-architecture-rules.md` | Writing any backend code |
+| `rules/security-rules.md` | Auth, LLM endpoints, any new endpoint |
+| `rules/performance-rules.md` | DB queries, LLM calls, embedding pipelines |
+| `rules/tailwind-rules.md` | Writing or modifying Tailwind classes |
+| `rules/frontend-ux-rules.md` | Streaming UI, lazy loading, error surfaces |
+| `rules/http-layer-rules.md` | API call functions, HTTP client, feature API modules |
+| `rules/zustand-rules.md` | Zustand stores |
+| `rules/rag-rules.md` | RAG features only |
+| `rules/agent-rules.md` | LLM agent features only |
 
 ---
 
-### Data layer (optional — only when your project needs it)
-
-Feed these only if your feature involves a database, SQL, JSON/JSONL ingestion, or file storage.
-
-| What | Feed Claude |
-|------|-------------|
-| SQL / migration patterns | `rules/coding-standards.md` (SQL / JSON / WebSocket section) |
-| App template with data | `docs/app-template.md` |
-
-**Key data rules enforced:**
-- Explicit schemas and constraints
-- Migrations are one-direction — never modify existing migration files
-- Validate all incoming and outgoing payloads at the boundary
-- Isolate stream parsing logic — independently testable
-
----
-
-### RAG (optional — only if your project uses retrieval-augmented generation)
-
-| What | Feed Claude |
-|------|-------------|
-| RAG pipeline design | `prompts/06-rag.md` |
-| RAG implementation rules | `rules/rag-rules.md` |
-| RAG patterns reference | `docs/rag-pattern.md` |
-
-**Key RAG rules enforced:**
-- Ingestion, chunking, embedding, retrieval, and prompt building are separate modules
-- Embedding provider isolated behind an interface
-- Retrieval response includes citation-ready metadata
-- Chunk size and overlap are config-driven, not hardcoded
-
----
-
-### Agents (optional — only if your project uses LLM agents or ReAct loops)
-
-| What | Feed Claude |
-|------|-------------|
-| Agent workflow design | `prompts/07-agent.md` |
-| Agent guardrail rules | `rules/agent-rules.md` |
-| Agent patterns reference | `docs/agent-pattern.md` |
-| LLM/RAG/Agent standards | `rules/coding-standards.md` (LLM / RAG / Agent section) |
-
-**Key agent rules enforced:**
-- Tool registry — only declared tools can be called
-- Hard iteration cap on every agent run
-- Every tool call is logged with result and latency
-- Provider-specific LLM code never in orchestration layer
-- Prompts/templates stored as versioned files
-
----
-
-## Mandatory vs optional — quick reference
-
-### Mandatory for every project and every feature
-
-| File | When to use |
-|------|-------------|
-| `prompts/00-system.md` | Every session start |
-| `prompts/01-discovery.md` | Before any coding |
-| `prompts/02-planning.md` | Before any coding |
-| `prompts/03-implementation.md` | During implementation |
-| `prompts/05-tdd.md` | Every feature or bug fix |
-| `prompts/09-code-review.md` | After implementation |
-| `prompts/08-verify.md` | Before marking done |
-| `rules/done-criteria.md` | Before marking done |
-| `rules/coding-standards.md` | Always active |
-| `rules/backend-rules.md` | Always active (BE always exists) |
-| `rules/ui-rules.md` | Always active (FE always exists) |
-| `rules/api-contracts.md` | Always active |
-| `rules/env-rules.md` | Always active |
-| `rules/naming.md` | Always active |
-| `progress.md` | Always maintained |
-
-### Mandatory only when the feature needs it
-
-| File | When to use |
-|------|-------------|
-| `prompts/04-debugging.md` | When a bug or error occurs |
-| `prompts/06-rag.md` + `rules/rag-rules.md` | Only if RAG is involved |
-| `prompts/07-agent.md` + `rules/agent-rules.md` | Only if agents are involved |
-| Data layer rules (in `coding-standards.md`) | Only if a data layer exists |
-
----
-
-## Prompt files reference
-
-| File | Phase | Purpose |
-|------|-------|---------|
-| `prompts/00-system.md` | Always | Stack, lanes (FE/BE/DATA), non-negotiable rules, progress.md requirement |
-| `prompts/01-discovery.md` | Phase 1 | Feature goal, inputs/outputs, API contracts, WebSocket format, error cases, LLM/RAG/agent boundaries |
-| `prompts/02-planning.md` | Phase 2 | Small verifiable tasks with exact file paths, verification steps, acceptance criteria |
-| `prompts/03-implementation.md` | Phase 3 | Implement tasks — minimal, typed, error-handled, progress.md updated as you go |
-| `prompts/04-debugging.md` | Phase 4 | Reproduce → isolate → root cause → fix → regression check → log risks |
-| `prompts/05-tdd.md` | Phase 3 | RED → GREEN → IMPROVE → VERIFY — tests before implementation |
-| `prompts/06-rag.md` | Optional | RAG pipeline — ingestion, chunking, retrieval, prompt building, citations |
-| `prompts/07-agent.md` | Optional | Agent workflow — orchestrator, tool registry, iteration limits, observability |
-| `prompts/08-verify.md` | Phase 6 | Verify scope, FE/BE/env/contract/AI integrity, progress.md current |
-| `prompts/09-code-review.md` | Phase 5 | Smallest solution, duplication, abstraction, typing gaps, failure handling |
-
----
-
-## Rule files reference
-
-| File | Scope | Purpose |
-|------|-------|---------|
-| `rules/coding-standards.md` | All | Layer-by-layer standards: General, FastAPI, React/TS/Tailwind, SQL/WebSocket, LLM/RAG/Agent |
-| `rules/done-criteria.md` | All | Checklist that must pass before any task is done |
-| `rules/backend-rules.md` | Backend | Thin handlers, service layer, provider isolation, health endpoint, CORS, error handling |
-| `rules/api-contracts.md` | BE + FE | Pydantic + TypeScript schema discipline, error shape, versioned prefix, contract sync |
-| `rules/ui-rules.md` | Frontend | Tailwind structure, reusable components, loading/empty/error states, accessibility |
-| `rules/env-rules.md` | All | No secrets committed, `.env.example` always updated, centralized settings module |
-| `rules/naming.md` | All | File, folder, component, hook, service, schema naming conventions |
-| `rules/agent-rules.md` | Optional | Tool registry, loop guardrails, observability, failure safety |
-| `rules/rag-rules.md` | Optional | Chunking config, metadata, embedding isolation, retriever separation, citations |
-
----
-
-## Docs and templates reference
+### Docs and templates
 
 | File | Purpose |
 |------|---------|
-| `docs/progress-template.md` | Template for `progress.md` — copy to project root at project start |
-| `docs/fastapi-pattern.md` | FastAPI architecture reference |
-| `docs/react-pattern.md` | React component and hook patterns reference |
+| `templates/CLAUDE.md` | **Copy this to every new project root** — the entry point for the whole system |
+| `docs/idea-template.md` | Copy to project as `idea.md` when starting |
+| `docs/planning-template.md` | Format for `planning.md` — generated by Claude |
+| `docs/progress-template.md` | Format for `progress.md` — initialized on `approved planning.md` |
+| `docs/fastapi-pattern.md` | FastAPI code shapes — feature-grouped structure, route/service/schema examples |
+| `docs/react-pattern.md` | React folder structure, hard rules, pointer to http-layer-pattern |
+| `docs/http-layer-pattern.md` | Full HTTP client, feature API module, Zustand store code shapes |
 | `docs/rag-pattern.md` | RAG pipeline implementation reference |
 | `docs/agent-pattern.md` | Agent orchestration patterns reference |
-| `docs/app-template.md` | Full-stack app structure template |
+| `docs/app-template.md` | Full-stack project template guide |
 | `docs/ai-app-checklist.md` | AI application readiness checklist |
 | `docs/deployment-checklist.md` | Deployment readiness checklist |
 
@@ -422,4 +402,4 @@ Feed these only if your feature involves a database, SQL, JSON/JSONL ingestion, 
 
 ## License
 
-MIT (see `LICENSE`).
+MIT

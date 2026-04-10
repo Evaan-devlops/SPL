@@ -15,10 +15,13 @@ Frontend:
 
 Backend:
 
-- Route modules: `<domain>.py`
-- Services: `<domain>_service.py`
-- Schemas: `<domain>.py`
-- Provider adapters: `<provider>_provider.py`
+- Feature folder: `app/features/<domain>/`
+- Route module: `router.py` (inside feature folder)
+- Service: `service.py` (inside feature folder)
+- Schemas: `schemas.py` (inside feature folder)
+- DB models: `models.py` (inside feature folder)
+- Repository: `repository.py` (inside feature folder)
+- Provider adapters: `app/ai/<provider>_provider.py`
 
 Environment variables:
 

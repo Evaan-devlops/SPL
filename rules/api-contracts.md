@@ -9,11 +9,14 @@
 - UI components should consume typed service results, not raw fetch responses.
 
 3. Error response convention
-- Use a consistent error shape:
-  - `error.code`
-  - `error.message`
-  - optional `error.details`
+- Use FastAPI's native error shape for all error responses:
+  ```json
+  { "detail": "user-safe message", "request_id": "uuid" }
+  ```
+- `detail` is the user-safe message. Never include stack traces or internal identifiers.
+- `request_id` enables log correlation — always include it.
 - Preserve HTTP status semantics (4xx client, 5xx server).
+- Do not wrap errors in a nested `error` object — keep it flat.
 
 4. Versioned API prefix
 - Prefer `/api/v1/...` for all stable routes.
