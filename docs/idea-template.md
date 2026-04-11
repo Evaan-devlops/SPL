@@ -9,7 +9,7 @@ No structure or format required.
 2. Say **"process idea.md"** → Claude reads this and generates/updates `planning.md`.
 3. Review `planning.md`. If something is wrong or missing, edit this file and say **"process idea.md"** again.
 4. Repeat until `planning.md` looks right.
-5. Say **"Plan approved"** → Claude creates `CLAUDE.md`, initializes `progress.md`, and starts coding.
+5. Say **"approved planning.md"** → Claude creates `CLAUDE.md`, initializes `progress.md`, and starts coding.
 
 After coding starts, this file is still your input. Write new ideas or changes here and say **"process idea.md"** at any time.
 

@@ -1,7 +1,7 @@
 # Planning — [Project Name]
 
 > Generated from `idea.md`. Review this file. If something is wrong or incomplete, edit `idea.md` and say "process idea.md" again.
-> When satisfied, say **"Plan approved"** to generate `CLAUDE.md` and start coding.
+> When satisfied, say **"approved planning.md"** to generate `CLAUDE.md` and start coding.
 
 ---
 

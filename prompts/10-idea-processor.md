@@ -14,14 +14,14 @@ idea.md (user writes/refines)
     → user edits idea.md to refine
     → "process idea.md" again → planning.md updated
     → repeat until user is satisfied
-    → "Plan approved"
+    → "approved planning.md"
     → CLAUDE.md created from planning.md
     → progress.md initialized
     → coding starts
 ```
 
 Do not write any code. Do not create CLAUDE.md. Do not initialize progress.md.
-All of that happens only after **"Plan approved"**.
+All of that happens only after **"approved planning.md"**.
 
 ---
 
@@ -77,14 +77,14 @@ Open questions (if any):
 - [anything still unclear]
 
 Review planning.md. Edit idea.md if you want to refine anything, then say "process idea.md" again.
-When satisfied, say "Plan approved".
+When satisfied, say "approved planning.md".
 ```
 
 ---
 
-## Step 5 — On "Plan approved"
+## Step 5 — On "approved planning.md"
 
-When the user says **"Plan approved"**:
+When the user says **"approved planning.md"**:
 
 1. Generate `CLAUDE.md` at the project root from `planning.md` content using this format:
 
@@ -107,12 +107,12 @@ When the user says **"Plan approved"**:
 
 These are small and universal. Read them once before any work:
 
-- superpowers-lite/prompts/00-system.md
-- superpowers-lite/rules/coding-standards.md
-- superpowers-lite/rules/naming.md
-- superpowers-lite/rules/env-rules.md
-- superpowers-lite/rules/api-contracts.md
-- superpowers-lite/rules/done-criteria.md
+- SPL/prompts/00-system.md
+- SPL/rules/coding-standards.md
+- SPL/rules/naming.md
+- SPL/rules/env-rules.md
+- SPL/rules/api-contracts.md
+- SPL/rules/done-criteria.md
 
 ### On-demand rules — load only when the task type matches
 
@@ -120,16 +120,16 @@ Do NOT load these at session start. Read the relevant file only when you are abo
 
 | When you are about to... | Read this file |
 |--------------------------|----------------|
-| Write any backend code | `superpowers-lite/rules/backend-architecture-rules.md` |
-| Write or modify Tailwind classes in any component | `superpowers-lite/rules/tailwind-rules.md` |
-| Implement lazy loading, streaming UI, error surface, or fake backend | `superpowers-lite/rules/frontend-ux-rules.md` |
-| Write API call functions, HTTP client, or feature API modules | `superpowers-lite/rules/http-layer-rules.md` |
-| Write or modify a Zustand store | `superpowers-lite/rules/zustand-rules.md` |
-| Need exact backend code shapes (routes, services, DI) | `superpowers-lite/docs/fastapi-pattern.md` |
-| Need exact frontend HTTP/API layer code shapes | `superpowers-lite/docs/http-layer-pattern.md` |
-| Need exact React component/hook/store code shapes | `superpowers-lite/docs/react-pattern.md` |
-| Adding auth, handling user→LLM input, or adding any new endpoint | `superpowers-lite/rules/security-rules.md` |
-| Writing DB queries, LLM service calls, or embedding pipelines | `superpowers-lite/rules/performance-rules.md` |
+| Write any backend code | `SPL/rules/backend-architecture-rules.md` |
+| Write or modify Tailwind classes in any component | `SPL/rules/tailwind-rules.md` |
+| Implement lazy loading, streaming UI, error surface, or fake backend | `SPL/rules/frontend-ux-rules.md` |
+| Write API call functions, HTTP client, or feature API modules | `SPL/rules/http-layer-rules.md` |
+| Write or modify a Zustand store | `SPL/rules/zustand-rules.md` |
+| Need exact backend code shapes (routes, services, DI) | `SPL/docs/fastapi-pattern.md` |
+| Need exact frontend HTTP/API layer code shapes | `SPL/docs/http-layer-pattern.md` |
+| Need exact React component/hook/store code shapes | `SPL/docs/react-pattern.md` |
+| Adding auth, handling user→LLM input, or adding any new endpoint | `SPL/rules/security-rules.md` |
+| Writing DB queries, LLM service calls, or embedding pipelines | `SPL/rules/performance-rules.md` |
 
 ## Project facts
 
@@ -144,8 +144,8 @@ Do NOT load these at session start. Read the relevant file only when you are abo
 ## Session start
 
 At the start of every new session:
-1. Read `prompts/00-system.md` from superpowers-lite.
-2. Read `progress.md → ## Context Snapshot` — single block with full project state: done features, active task, contracts, decisions, gaps. Do not read source files to orient yourself.
+1. Read `SPL/prompts/00-system.md`.
+2. Read `progress.md → ## Current State` — single block with full project state: done features, active task, contracts, decisions, gaps. Do not read source files to orient yourself.
 3. Read `planning.md` to confirm the active task.
 4. Run `index_folder <project_root>` via faststack-mcp.
 5. Begin work.
@@ -206,7 +206,7 @@ Always include in the sub-agent prompt:
    - Env Registry: list env vars defined in planning.md
    - Milestones since /compact: 0
 
-3. Initialize `frontend/progress.md` using `superpowers-lite/templates/agent-system/frontend-progress.md`.
+3. Initialize `frontend/progress.md` using `SPL/templates/agent-system/frontend-progress.md`.
    Fill in:
    - FE-APP, FE-STACK, FE-API-BASE from planning.md
    - FE-PAGES DONE: empty
@@ -215,7 +215,7 @@ Always include in the sub-agent prompt:
    - FE-CONTRACTS CONSUMING: list endpoints from planning.md
    - Resume Point: Task 1 — all steps remaining
 
-4. Initialize `backend/progress.md` using `superpowers-lite/templates/agent-system/backend-progress.md`.
+4. Initialize `backend/progress.md` using `SPL/templates/agent-system/backend-progress.md`.
    Fill in:
    - BE-APP, BE-STACK, BE-URL from planning.md
    - BE-MODULES DONE: empty
@@ -224,7 +224,7 @@ Always include in the sub-agent prompt:
    - BE-CONTRACTS EXPOSED: list endpoints from planning.md
    - Resume Point: Task 1 — all steps remaining
 
-5. Initialize `tests/progress.md` using `superpowers-lite/templates/agent-system/tests-progress.md`.
+5. Initialize `tests/progress.md` using `SPL/templates/agent-system/tests-progress.md`.
    Fill in:
    - TESTS-APP from planning.md
    - COVERAGE SNAPSHOT: empty
@@ -245,10 +245,10 @@ Always include in the sub-agent prompt:
    `README.md` and `progress.md` must NOT be in `.gitignore`.
 
 5. Create the folder-scoped agent files at the project root:
-   - `agents.md` — copy from `superpowers-lite/templates/agent-system/agents.md`
-   - `frontend/agents.md` — copy from `superpowers-lite/templates/agent-system/frontend-agents.md`
-   - `backend/agents.md` — copy from `superpowers-lite/templates/agent-system/backend-agents.md`
-   - `tests/agents.md` — copy from `superpowers-lite/templates/agent-system/tests-agents.md`
+   - `agents.md` — copy from `SPL/templates/agent-system/agents.md`
+   - `frontend/agents.md` — copy from `SPL/templates/agent-system/frontend-agents.md`
+   - `backend/agents.md` — copy from `SPL/templates/agent-system/backend-agents.md`
+   - `tests/agents.md` — copy from `SPL/templates/agent-system/tests-agents.md`
 
    Create `frontend/` and `backend/` directories if they do not exist yet.
 
@@ -270,7 +270,7 @@ Ready to start coding. Beginning Task 1.
 When a new session starts on a project that already has code:
 
 1. Read `CLAUDE.md` (auto-loaded).
-2. Read `progress.md → ## Context Snapshot` — single block: done features + files, active task, contracts, decisions, gaps. **Do not open any source file to orient yourself.**
+2. Read `progress.md → ## Current State` — single block: done features + files, active task, contracts, decisions, gaps. **Do not open any source file to orient yourself.**
 3. Read `progress.md → ## Module Map` if you need to understand module dependencies.
 4. Read `planning.md` to confirm the active task.
 5. Run `index_folder <project_root>` via faststack-mcp.
@@ -281,13 +281,13 @@ When a new session starts on a project that already has code:
 
 ## Post-approval: processing new idea.md entries during development
 
-After "Plan approved" and coding has started, idea.md is still the input file.
+After "approved planning.md" and coding has started, idea.md is still the input file.
 New entries after approval are handled the same way — but the action depends on type:
 
 | Entry type | Action |
 |------------|--------|
-| New feature | Add tasks to planning.md, present summary, wait for "Plan approved" before coding |
-| Change to existing | Update affected tasks in planning.md, present summary, wait for "Plan approved" |
+| New feature | Add tasks to planning.md, present summary, wait for "approved planning.md" before coding |
+| Change to existing | Update affected tasks in planning.md, present summary, wait for "approved planning.md" |
 | Bug | Use `prompts/04-debugging.md` immediately — no approval needed |
 | Rule / constraint | Update relevant `rules/` file immediately, update CLAUDE.md if needed |
 | Architecture decision | Update CLAUDE.md + progress.md architecture snapshot immediately |

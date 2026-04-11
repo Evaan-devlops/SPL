@@ -44,5 +44,8 @@ src/
 See `docs/http-layer-pattern.md` for:
 - Full `client.ts` and `errors.ts` implementation
 - Feature API module pattern (`<feature>Api.ts` + `schemas.ts`)
-- Zustand store patterns (standard, streaming, optimistic update)
-- Narrow selector examples
+
+See `rules/zustand-rules.md` for:
+- Store architecture (domain store vs ui.store)
+- Normalized state, streaming state machine, optimistic updates
+- Narrow selector rules and examples

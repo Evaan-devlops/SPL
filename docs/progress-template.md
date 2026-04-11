@@ -51,7 +51,7 @@ MILESTONES SINCE /compact: 0  ← at 3: update all progress.md files fully, prin
 | GET | `/api/v1/health` | — | `{status: "ok"}` | No | Done |
 | POST | `/api/v1/auth/login` | `{email, password}` | `{access_token, token_type}` | No | Done |
 
-**Standard error shape (all endpoints):** `{detail: string, request_id: string}`
+**Standard error shape (all endpoints):** `{detail: string}`
 
 ---
 
@@ -109,7 +109,7 @@ Internal backend detail:  see backend/progress.md → File Map
 
 | Pattern | Rule | get_symbol command |
 |---------|------|--------------------|
-| API error shape | Always `{detail, request_id}` | `get_symbol backend/app/core/errors.py global_exception_handler` |
+| API error shape | Always `{detail: string}` — plain string, no stack traces | `get_symbol backend/app/core/errors.py global_exception_handler` |
 | API prefix | All endpoints under `/api/v1/` — set once in main.py | `get_symbol backend/app/main.py app` |
 | Env access (BE) | Only via `app/core/config.py` Settings — no os.getenv() | `get_symbol backend/app/core/config.py Settings` |
 | Env access (FE) | Only via `src/lib/env.ts` — no import.meta.env directly | `get_symbol frontend/src/lib/env.ts env` |

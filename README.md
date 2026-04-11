@@ -75,6 +75,8 @@ Restart Claude Code after adding this.
 
 ### Step 1 — Create your project folder
 
+Replace `my-app` with your actual project name:
+
 ```
 mkdir my-app
 cd my-app
@@ -86,12 +88,13 @@ cd my-app
 
 ```bash
 cp /path/to/SPL/templates/CLAUDE.md ./CLAUDE.md
+cp C:/Users/91997/superpower/SPL/templates/CLAUDE.md ./CLAUDE.md
 ```
 
 Open `CLAUDE.md` and fill in the four placeholders at the top:
 
 ```
-Name:        my-app
+Name:        your-project-name   ← replace with your actual project name
 Database:    PostgreSQL          ← or SQLite / none
 AI provider: Anthropic           ← or OpenAI / none
 SPL path:    /path/to/SPL        ← absolute path to your SPL folder
@@ -107,6 +110,7 @@ Copy the idea template:
 
 ```bash
 cp /path/to/SPL/docs/idea-template.md ./idea.md
+cp C:/Users/91997/superpower/SPL/docs/idea-template.md ./idea.md
 ```
 
 Open `idea.md` and write in plain language — no structure required:
@@ -123,7 +127,7 @@ Write as much or as little as you know. You can refine it later.
 
 ### Step 4 — Open the project in Claude Code
 
-Open your project folder (`my-app/`) as the working directory in Claude Code.
+Open your project folder as the working directory in Claude Code.
 CLAUDE.md loads automatically. No further setup needed.
 
 ---
@@ -177,7 +181,7 @@ Claude will:
 Your project folder will look like this:
 
 ```
-my-app/
+your-project-name/
   CLAUDE.md          ← auto-loaded every session (you filled this in)
   idea.md            ← your input file — edit anytime
   planning.md        ← task plan — review before approving

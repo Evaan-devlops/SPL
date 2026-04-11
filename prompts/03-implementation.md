@@ -44,7 +44,7 @@ When implementing, follow these requirements:
 - If anything added goes beyond the requested scope, record it in "Extra features added".
 - If any area is fragile, unguarded, or likely to break under edge cases, record it in "Vulnerable / risky areas" with location, risk, why it matters, and suggested mitigation.
 - Do not write trivial entries. Each entry must be useful for later auditing.
-- Format: follow `docs/progress-template.md` from superpowers-lite.
+- Format: follow `docs/progress-template.md` from SPL.
 
 9. Use faststack-mcp for all code exploration
 - Run `index_folder <project_root>` once at the start of each session.

@@ -1,5 +1,7 @@
 # RAG Prompt
 
+> **Required reading before implementing:** `rules/rag-rules.md` (detailed constraints), `docs/rag-pattern.md` (code shapes).
+
 Design and implement RAG with explicit, replaceable stages:
 
 1. Ingestion

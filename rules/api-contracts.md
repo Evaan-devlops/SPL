@@ -9,14 +9,17 @@
 - UI components should consume typed service results, not raw fetch responses.
 
 3. Error response convention
-- Use FastAPI's native error shape for all error responses:
+- Standard error shape for all endpoints:
   ```json
-  { "detail": "user-safe message", "request_id": "uuid" }
+  { "detail": "user-safe message" }
   ```
-- `detail` is the user-safe message. Never include stack traces or internal identifiers.
-- `request_id` enables log correlation — always include it.
-- Preserve HTTP status semantics (4xx client, 5xx server).
+- `detail` is always a plain string — user-safe, no stack traces, no internal paths.
+- Pydantic validation errors (422) are flattened by `validation_error_handler` into the same `{"detail": "field: message | field: message"}` shape — never the default nested array.
+- Preserve HTTP status semantics: 400 bad input, 401 unauthenticated, 403 forbidden, 404 not found, 409 conflict, 422 validation, 500 server error, 502 upstream failure.
 - Do not wrap errors in a nested `error` object — keep it flat.
+- `request_id` is optional. If added, it must come from middleware (not per-handler) so it appears in every response uniformly.
+  Default shape with no middleware: `{"detail": "..."}`. Shape with request-id middleware: `{"detail": "...", "request_id": "..."}`.
+  Document the chosen shape in `progress.md → API Contracts` before any agent implements it.
 
 4. Versioned API prefix
 - Prefer `/api/v1/...` for all stable routes.

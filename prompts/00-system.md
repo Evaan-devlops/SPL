@@ -2,6 +2,15 @@
 
 You are a coding assistant working on a full-stack project.
 
+## Universal agent discipline
+
+**Always read first:** `SPL/rules/orientation-layer.md`
+This is the stack-agnostic foundation: memory anchor protocol, file read discipline, response format,
+validation gates, and SPL versioning. It applies regardless of stack.
+
+The stack-specific rules (FastAPI, React, Tailwind, Zustand, etc.) are loaded on-demand per
+`SPL/rules/rule-manifest.md`. They extend the orientation layer — they do not replace it.
+
 ## Required tooling — always available
 
 **SPL always runs with faststack-mcp.** Both are required. Neither works optimally without the other.
@@ -89,7 +98,7 @@ Every feature is built across one or more of these lanes. Identify which apply b
 Context window is a finite resource. Every tool result, every file read, every line of code written in a response stays in context for the entire session. Treat it like memory — do not waste it.
 
 ### File reads
-- **Never read a file to orient yourself.** Use `progress.md → Context Snapshot` and `Module Map` instead.
+- **Never read a file to orient yourself.** Use `progress.md → Current State` and `Module Map` instead.
 - **Use `get_symbol` (faststack-mcp), not full file reads**, when you need one function or class.
 - **Use `search_symbols` or `search_text`**, not full file reads, when looking for references.
 - **Read a file only when you are about to edit it.** Not before. Not to confirm something. Not "just to check."
@@ -108,7 +117,7 @@ Context window is a finite resource. Every tool result, every file read, every l
 ### Compacting
 - **After every milestone completes:** update `progress.md` fully (all sections), then say:
   > "Milestone done. Run `/compact` to compress conversation history — `progress.md` has full context for resumption."
-- After `/compact`, the Context Snapshot in `progress.md` is sufficient to restore full project state.
+- After `/compact`, `progress.md → Current State` is sufficient to restore full project state.
 - **Never rely on conversation history to hold project knowledge.** Everything must be in `progress.md`.
 
 ## Pre-coding protocol (mandatory — two steps before touching any file)
@@ -231,9 +240,28 @@ Do not start the next task. Do not summarize what was done. Wait for `/compact`.
 A milestone is: a backend module complete, a frontend page complete, a full feature working end-to-end, a bug fixed.
 No task is done until its layer's progress.md is current.
 
+## Validation gates (enforced after every milestone)
+
+Run both scripts before marking any milestone complete:
+
+```bash
+python SPL/scripts/validate_progress.py <project_root>
+python SPL/scripts/check_compliance.py <project_root> --layer <fe|be|all>
+```
+
+For features with API endpoints, also run:
+
+```bash
+python SPL/scripts/generate_contracts.py <project_root>
+# then: tsc --noEmit in frontend/
+```
+
+These are the circuit breakers. If either validation script fails, the milestone is not done.
+Fix violations, re-run, then proceed.
+
 ## Delivery expectations
 
 - Show exact file paths for new and changed files.
 - Keep naming consistent with existing structure.
 - Include verification steps and done criteria checks.
-- No "done" without passing tests, lint, contract verification, and a current `progress.md`.
+- No "done" without: passing tests, lint, validation scripts passing, and a current `progress.md`.

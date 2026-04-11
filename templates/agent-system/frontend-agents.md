@@ -10,7 +10,7 @@ You are a sub-agent working exclusively inside `frontend/`. Read these rules bef
 - Do not explain your reasoning unless a decision needs to be flagged to the orchestrator.
 
 ## Your scope
-, 
+
 You own all UI and client-side logic: pages, components, hooks, typed API calls, state management, styling.
 
 You do NOT own: backend routes, services, schemas, database logic, test files outside `frontend/`.
@@ -58,9 +58,14 @@ Do NOT load these at session start. Read the rule file only immediately before w
 **Hard blockers regardless of whether you read the file:**
 - `src/lib/http/client.ts` is the only file that may call `fetch()` — never in components, hooks, or stores.
 - `request<T>()` returns `{ok, data}` or `{ok, error}` — never throws.
+- Response shape validation belongs in `api/schemas.ts` — never in components, hooks, or stores.
 - No `fetch()`, JSON parsing, or shape validation in any Zustand store.
+- Zustand collections normalized by id — `Record<string, Item>`, never nested arrays.
+- Components use narrow selectors — `useFooStore((s) => s.field)`, never `useFooStore()`.
+- No `import.meta.env` outside `src/lib/env.ts`.
 - Conditional classes use `cn()` — no nested ternaries in `className`.
 - No `bg-${x}-500` style interpolation — use variant maps.
+- All password fields use `<PasswordInput>` — no bare `<input type="password">`.
 
 ## Operating rules
 

@@ -34,6 +34,8 @@ Do NOT load these at session start. Read the rule file only immediately before w
 - Services catch provider/integration errors and convert to `HTTPException` with user-safe messages.
 - Never let raw SDK exceptions or stack traces reach API responses.
 - Streaming uses typed event models (`start`, `delta`, `final`, `error`) — never ad hoc strings.
+- **Never use `passlib`.** Use `bcrypt` directly: `bcrypt.hashpw(pwd.encode(), bcrypt.gensalt())` / `bcrypt.checkpw(pwd.encode(), hashed.encode())`. `passlib` breaks with `bcrypt>=4.0`.
+- Password schema must have `max_length=72` and a `field_validator` enforcing letter + digit + special char.
 
 ## Pre-coding protocol — follow in this exact order
 

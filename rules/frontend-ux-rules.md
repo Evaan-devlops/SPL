@@ -255,6 +255,75 @@ export async function streamMessage(chatId: string, content: string): Promise<Ap
 
 ---
 
+## 5. Password input with visibility toggle
+
+Every `<input type="password">` must use a reusable `PasswordInput` component that includes a show/hide toggle button with an eye icon. Never use a bare `<input type="password">` directly in a page or form.
+
+### Required component shape
+
+```tsx
+// src/components/PasswordInput.tsx
+import { useState } from 'react'
+import { cn } from '@/lib/cn'
+
+interface PasswordInputProps {
+  id: string
+  value: string
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
+  disabled?: boolean
+  autoComplete?: string
+  placeholder?: string
+  className?: string
+}
+
+export default function PasswordInput({ id, value, onChange, disabled, autoComplete, placeholder, className }: PasswordInputProps) {
+  const [visible, setVisible] = useState(false)
+  return (
+    <div className="relative">
+      <input
+        id={id}
+        type={visible ? 'text' : 'password'}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        autoComplete={autoComplete ?? 'current-password'}
+        placeholder={placeholder ?? '••••••••'}
+        className={cn('w-full ... pr-11 ...', className)}
+      />
+      <button
+        type="button"
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        onClick={() => setVisible(v => !v)}
+        disabled={disabled}
+        className="absolute inset-y-0 right-0 flex items-center px-3 text-white/50 hover:text-white/90 ..."
+      >
+        {visible ? <EyeOffIcon /> : <EyeIcon />}
+      </button>
+    </div>
+  )
+}
+```
+
+### Rules
+
+- Use inline SVG for eye / eye-off icons — no icon library dependency.
+- Toggle button must be `type="button"` — prevents form submission on click.
+- Toggle button must have `aria-label` that changes with state (`"Show password"` / `"Hide password"`).
+- Input must use `pr-11` (or equivalent) to prevent text overlapping the icon.
+- `disabled` prop must propagate to both the input and the toggle button.
+- Component lives at `src/components/PasswordInput.tsx` — shared across all auth forms.
+- On register forms, pass `autoComplete="new-password"`; on login forms, `autoComplete="current-password"`.
+
+### Done criteria (password input)
+- [ ] `PasswordInput` component exists at `src/components/PasswordInput.tsx`
+- [ ] All password fields in the app use `<PasswordInput>` — no bare `<input type="password">`
+- [ ] Toggle button is `type="button"` with an `aria-label` that reflects current state
+- [ ] Eye icon switches to eye-off icon on click and back
+- [ ] Input text is visible when toggled, hidden when not
+- [ ] `tsc --noEmit` passes
+
+---
+
 ## Done criteria (frontend UX rules)
 
 ### Lazy loading

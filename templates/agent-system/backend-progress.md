@@ -41,7 +41,7 @@ BE-PATTERNS:
   Routes     → thin handlers, delegate to services
   Services   → business logic only, no HTTP/DB boilerplate
   Schemas    → Pydantic at every route boundary
-  Errors     → {detail, request_id} via HTTPException
+  Errors     → {detail: string} — raise AppError(status, msg) in services
   Config     → app/core/config.py only, no os.environ elsewhere
   DB session → Depends(get_db) injection, never direct
 ```
@@ -125,7 +125,7 @@ backend/
 | Settings access | `from app.core.config import settings` — nowhere else | `get_symbol backend/app/core/config.py Settings` |
 | DB session injection | `db: Session = Depends(get_db)` — never create manually | `get_symbol backend/app/db/session.py get_db` |
 | Dependency factory | Service constructed in deps.py, injected via Depends() | `get_symbol backend/app/api/deps.py get_[feature]_service` |
-| Error shape | `raise HTTPException(detail={"message":..., "request_id":...})` | `get_symbol backend/app/core/errors.py global_exception_handler` |
+| Error shape | `raise AppError(status_code, "user-safe message")` in services → `{"detail": string}` | `get_symbol backend/app/core/errors.py AppError` |
 | Provider interface | All LLM calls via AbstractLLMProvider — never SDK directly | `get_symbol backend/app/ai/providers/base.py AbstractLLMProvider` |
 
 ---

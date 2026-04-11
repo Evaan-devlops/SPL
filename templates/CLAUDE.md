@@ -8,6 +8,10 @@
 - **API prefix:** `/api/v1`
 - **Database:** [e.g. PostgreSQL / SQLite / none]
 - **AI provider:** [e.g. Anthropic / OpenAI / none]
+- **SPL_VERSION:** 1.2.0
+
+> If SPL_VERSION differs from `cat SPL/VERSION`, run:
+> `diff CLAUDE.md SPL/templates/CLAUDE.md` to see what rules changed and update this file.
 
 ---
 
@@ -66,10 +70,29 @@ Repeat this stage until the user approves.
 
 ---
 
+## Validation scripts
+
+Run after every milestone (both must exit 0 before task is done):
+
+```bash
+python SPL/scripts/validate_progress.py <project_root>
+python SPL/scripts/check_compliance.py <project_root> --layer <fe|be|all>
+```
+
+For features with API endpoints:
+
+```bash
+python SPL/scripts/generate_contracts.py <project_root>
+# then: cd frontend && npx tsc --noEmit
+```
+
+---
+
 ## SPL file map
 
 | Need | File |
 |------|------|
+| **Universal agent discipline (always read)** | `SPL/rules/orientation-layer.md` |
 | Core system rules + pre-coding protocol | `SPL/prompts/00-system.md` |
 | Idea processing | `SPL/prompts/10-idea-processor.md` |
 | Planning | `SPL/prompts/02-planning.md` |
@@ -78,6 +101,7 @@ Repeat this stage until the user approves.
 | Debugging | `SPL/prompts/04-debugging.md` |
 | Code review checklist | `SPL/prompts/09-code-review.md` |
 | Final verify | `SPL/prompts/08-verify.md` |
+| **Rule scoping — which rules belong to which agent** | `SPL/rules/rule-manifest.md` |
 | Backend architecture | `SPL/rules/backend-architecture-rules.md` |
 | Security rules | `SPL/rules/security-rules.md` |
 | Performance rules | `SPL/rules/performance-rules.md` |
@@ -90,12 +114,31 @@ Repeat this stage until the user approves.
 | HTTP layer code shapes | `SPL/docs/http-layer-pattern.md` |
 | Progress template | `SPL/docs/progress-template.md` |
 | Planning template | `SPL/docs/planning-template.md` |
+| AI feature checklist (before any LLM feature is marked done) | `SPL/docs/ai-app-checklist.md` |
+| Deployment checklist (before any production deploy) | `SPL/docs/deployment-checklist.md` |
 
 **Load rule files on-demand only — not at session start.** Each rule file specifies when it applies.
 
 ---
 
 ## Orchestration rules
+
+### Orchestrator role (always the main Claude Code instance)
+
+The orchestrator is the only agent that:
+- Reads root `progress.md` and designs API contracts
+- Decides what each sub-agent will build before spawning it
+- Passes cross-layer briefings: tells BE what FE will call, tells FE what BE returns
+- Updates root `progress.md → API Contracts` after BE completes and BEFORE FE starts
+- Never lets sub-agents design — they implement only
+
+**Spawn order for a full-stack feature:**
+1. Orchestrator writes contracts in root `progress.md`
+2. Spawn BE sub-agent (with contracts + "FE will call you at these shapes")
+3. BE reports → orchestrator updates `progress.md` with any contract changes
+4. Spawn FE sub-agent (with confirmed contracts + "BE returns exactly these shapes")
+5. FE reports → orchestrator updates root and frontend `progress.md`
+6. Spawn Tests sub-agent if needed
 
 ### When to spawn a sub-agent
 

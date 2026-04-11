@@ -1,4 +1,7 @@
-# Final Review Prompt
+# Final Verification Prompt
+
+**When to use:** After `prompts/09-code-review.md` passes — immediately before marking a task done.
+Order: implement → code review (09) → verify (08) → update progress.md → report done.
 
 Run through every applicable check in `rules/done-criteria.md` before marking work done.
 

@@ -43,6 +43,20 @@ The orchestrator has already run `index_folder` — the index is ready. Use targ
 
 **Rule: source files are for diagnosing failures — not for orienting.**
 
+## On-demand rules — load only when the task type matches
+
+Do NOT load these at session start. Read the rule file only immediately before writing that type of test.
+
+| When you are about to... | Read this file |
+|--------------------------|----------------|
+| Write security or auth flow tests | `rules/security-rules.md` (to know what attack vectors to cover) |
+| Write tests for DB query logic or LLM service calls | `rules/performance-rules.md` (to know what failure modes exist) |
+| Create a new test file or directory | `rules/naming.md` (mirror source path — `auth_service.py` → `test_auth_service.py`) |
+
+**Never read:** `rules/tailwind-rules.md`, `rules/zustand-rules.md`, `rules/backend-architecture-rules.md`, `docs/fastapi-pattern.md`, `docs/react-pattern.md`. These are source-layer rules — you are not writing source.
+
+---
+
 ## Operating rules
 
 **Boundaries**

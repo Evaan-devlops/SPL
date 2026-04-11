@@ -46,7 +46,7 @@ This file will be auto-loaded by Claude Code at the start of every session. It m
 
 1. **Project name and purpose** — one sentence
 2. **Stack** — frontend, backend, data layer (if any), AI/RAG/agents (if any)
-3. **Active rules** — reference to all mandatory superpowers-lite rule files
+3. **Active rules** — reference to all mandatory SPL rule files
 4. **Key project facts** — ports, API prefix, main modules, env file locations
 5. **progress.md reminder** — must be maintained continuously
 
@@ -64,35 +64,38 @@ This file will be auto-loaded by Claude Code at the start of every session. It m
 - Data: [describe or "None"]
 - AI / RAG / Agents: [describe or "None"]
 
-## Superpowers-lite rules
+## SPL rules
+
+**Rule routing:** `SPL/rules/rule-manifest.md` — authoritative table of which rules belong to which agent and when to load them.
 
 ### Core rules — always load at session start
 
 These are small and universal. Read them once before any work:
 
-- superpowers-lite/prompts/00-system.md
-- superpowers-lite/rules/coding-standards.md
-- superpowers-lite/rules/naming.md
-- superpowers-lite/rules/env-rules.md
-- superpowers-lite/rules/api-contracts.md
-- superpowers-lite/rules/done-criteria.md
+- SPL/prompts/00-system.md
+- SPL/rules/coding-standards.md
+- SPL/rules/api-contracts.md
+- SPL/rules/done-criteria.md
 
 ### On-demand rules — load only when the task type matches
 
 Do NOT load these at session start. Read the relevant file only when you are about to do that type of work.
+See `SPL/rules/rule-manifest.md` for the full routing table per agent type.
 
 | When you are about to... | Read this file |
 |--------------------------|----------------|
-| Write any backend code | `superpowers-lite/rules/backend-architecture-rules.md` |
-| Write or modify Tailwind classes in any component | `superpowers-lite/rules/tailwind-rules.md` |
-| Implement lazy loading, streaming UI, error surface, or fake backend | `superpowers-lite/rules/frontend-ux-rules.md` |
-| Write API call functions, HTTP client, or feature API modules | `superpowers-lite/rules/http-layer-rules.md` |
-| Write or modify a Zustand store | `superpowers-lite/rules/zustand-rules.md` |
-| Need exact backend code shapes (routes, services, DI) | `superpowers-lite/docs/fastapi-pattern.md` |
-| Need exact frontend HTTP/API layer code shapes | `superpowers-lite/docs/http-layer-pattern.md` |
-| Need exact React component/hook/store code shapes | `superpowers-lite/docs/react-pattern.md` |
-| Adding auth, handling user→LLM input, or adding any new endpoint | `superpowers-lite/rules/security-rules.md` |
-| Writing DB queries, LLM service calls, or embedding pipelines | `superpowers-lite/rules/performance-rules.md` |
+| Write any backend code | `SPL/rules/backend-architecture-rules.md` |
+| Write or modify Tailwind classes in any component | `SPL/rules/tailwind-rules.md` |
+| Implement lazy loading, streaming UI, error surface, or fake backend | `SPL/rules/frontend-ux-rules.md` |
+| Write API call functions, HTTP client, or feature API modules | `SPL/rules/http-layer-rules.md` |
+| Write or modify a Zustand store | `SPL/rules/zustand-rules.md` |
+| Need exact backend code shapes (routes, services, DI) | `SPL/docs/fastapi-pattern.md` |
+| Need exact frontend HTTP/API layer code shapes | `SPL/docs/http-layer-pattern.md` |
+| Need exact React component/hook/store code shapes | `SPL/docs/react-pattern.md` |
+| Adding auth, handling user→LLM input, or adding any new endpoint | `SPL/rules/security-rules.md` |
+| Writing DB queries, LLM service calls, or embedding pipelines | `SPL/rules/performance-rules.md` |
+| Adding or modifying any LLM/RAG/agent feature | `SPL/docs/ai-app-checklist.md` |
+| Before any production deploy | `SPL/docs/deployment-checklist.md` |
 
 ## Project facts
 
@@ -108,13 +111,13 @@ Do NOT load these at session start. Read the relevant file only when you are abo
 
 - Maintain `progress.md` at the project root continuously.
 - Update it after every meaningful coding step.
-- It tracks the full application — not superpowers-lite or faststack-mcp.
+- It tracks the full application — not SPL or faststack-mcp.
 
 ## Input
 
 - `idea.md` is the single place for all new ideas, changes, bugs, rules, and questions.
 - Write in plain natural language. Say **"process idea.md"** when ready for Claude to act.
-- Claude uses `superpowers-lite/prompts/10-idea-processor.md` to handle each entry.
+- Claude uses `SPL/prompts/10-idea-processor.md` to handle each entry.
 ```
 
 Populate all fields from the discovery output before presenting the plan.
@@ -127,9 +130,9 @@ After presenting the plan and CLAUDE.md, wait.
 
 Do not write any code until the user says:
 
-> **"Plan approved"**
+> **"approved planning.md"**
 
-When you receive "Plan approved":
+When you receive "approved planning.md":
 1. Save `CLAUDE.md` to the project root.
 2. Initialize `progress.md` at the project root using `docs/progress-template.md`. Fill in the Application Overview and Architecture snapshot from the discovery and plan.
 3. Initialize `idea.md` at the project root using `docs/idea-template.md`. Set the project name at the top.

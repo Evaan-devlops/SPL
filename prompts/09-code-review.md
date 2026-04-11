@@ -92,10 +92,26 @@ Remove waste. Do not over-optimize. Readable and explicit beats terse and clever
 ## 6. Failure handling (MUST FIX if missing)
 
 - [ ] Every `async` function has explicit error handling — nothing silently swallowed.
-- [ ] All external calls (LLM, DB, vector store, HTTP) have timeout config and failure handling.
+  "Silently swallowed" = an empty `except`/`catch` block, or one that only assigns to a variable with no logging, re-raise, or error return. Every `except`/`catch` must do at least one of: log the error, return an error result, or re-raise.
+  ```python
+  # WRONG — silent swallow
+  try: result = call()
+  except Exception: pass
+
+  # WRONG — assigned but never used or returned
+  try: result = call()
+  except Exception as e: error = e
+
+  # CORRECT
+  try: result = call()
+  except SomeError as exc:
+      logger.error("call failed: %s", exc, exc_info=True)
+      raise HTTPException(502, "Service unavailable.") from exc
+  ```
+- [ ] All external calls (LLM, DB, HTTP) have timeout config and failure handling.
 - [ ] WebSocket and streaming paths handle partial, malformed, and aborted data.
-- [ ] Frontend: every API call result is checked (`if (!result.ok)`) before accessing data.
-- [ ] No unhandled promise rejections.
+- [ ] Frontend: every API call result is checked (`if (!result.ok)`) before accessing `.data`.
+- [ ] No unhandled promise rejections — every `Promise` chain has `.catch()` or `await` inside `try/catch`.
 
 ---
 

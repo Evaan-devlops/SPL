@@ -16,7 +16,7 @@
 
 ```
 FE-APP: [app name] — frontend layer
-FE-STACK: React + TypeScript + Vite + Tailwind | React Query for server state
+FE-STACK: React + TypeScript + Vite + Tailwind | Zustand for state management
 FE-API-BASE: http://localhost:8000/api/v1
 
 FE-PAGES DONE:
@@ -41,8 +41,9 @@ FE-CONTRACTS CONSUMING (from root progress.md):
   GET  /api/v1/health      → {status:"ok"}
 
 FE-PATTERNS:
-  API calls  → src/api/[feature]Api.ts only (never inline fetch)
-  Logic      → src/hooks/use[Feature].ts (never in components)
+  API calls  → src/features/[feature]/api/[feature]Api.ts only (never inline fetch)
+  State      → src/features/[feature]/[feature].store.ts (Zustand)
+  UI state   → src/stores/ui.store.ts (toasts, layout flags)
   Env access → src/lib/env.ts only
   States     → loading + error + empty required in every component
   Types      → strict TS, no any, all props typed
@@ -59,11 +60,12 @@ FE-PATTERNS:
 **Last file written:** `frontend/src/[path/to/file.tsx]`
 
 **Done within this task:**
-- [x] Created `frontend/src/pages/X.tsx` — page shell with loading/error/empty states
-- [x] Created `frontend/src/hooks/useX.ts` — React Query hook wired to api/xApi.ts
+- [x] Created `frontend/src/features/x/XPage.tsx` — page shell with loading/error/empty states
+- [x] Created `frontend/src/features/x/x.store.ts` — Zustand store with actions
 
 **Remaining:**
-- [ ] Create `frontend/src/api/xApi.ts` — typed API call for POST /api/v1/x
+- [ ] Create `frontend/src/features/x/api/xApi.ts` — typed API call for POST /api/v1/x
+- [ ] Create `frontend/src/features/x/api/schemas.ts` — request/response types
 - [ ] Add X page to router in `frontend/src/App.tsx`
 - [ ] Write component tests for X page
 
@@ -89,27 +91,28 @@ frontend/
       auth/
         api/
           authApi.ts      — login(), register(), logout()
-          authApi.fake.ts — fake versions with simulated delay
+          authApi.fake.ts — fake versions with simulated delay (VITE_USE_FAKE_BACKEND)
           index.ts        — exports real or fake based on env flag
         auth.store.ts     — useAuthStore: user, isLoading, error, login(), logout()
-        schemas.ts        — LoginRequest, RegisterRequest, TokenResponse (zod)
+        schemas.ts        — LoginRequest, RegisterRequest, TokenResponse types
+        LoginPage.tsx     — login page component
+        RegisterPage.tsx  — register page component
       [feature]/
         api/
-          [feature]Api.ts — [list key function names]
+          [feature]Api.ts  — [list key function names]
+          schemas.ts       — [list request/response types]
         [feature].store.ts — [list key state + actions]
-        schemas.ts         — [list key types]
-    pages/
-      Login.tsx           — login page, uses useAuthStore
-      Dashboard.tsx       — dashboard page, uses use[Feature]Store
+        [Feature]Page.tsx  — [page component]
     components/
       Spinner.tsx         — props: { size?: 'sm'|'md'|'lg' }
       ErrorMessage.tsx    — props: { message: string }
       EmptyState.tsx      — props: { label: string }
+      PasswordInput.tsx   — props: { id, value, onChange, ... } — eye toggle built in
       ToastRegion.tsx     — reads ui.store toasts, renders at app root
     stores/
       ui.store.ts         — useUIStore: toasts[], addToast(), removeToast()
     App.tsx               — router setup, route definitions, ToastRegion mount
-    main.tsx              — entry point, QueryClient provider
+    main.tsx              — entry point, providers
 ```
 
 ---
@@ -124,9 +127,11 @@ frontend/
 | HTTP request | `request<T>()` in client.ts — sole fetch caller, never throws | `get_symbol src/lib/http/client.ts request` |
 | Error message | Always from `getErrorMessage()` — never hardcoded | `get_symbol src/lib/http/errors.ts getErrorMessage` |
 | Env access | `env` object from `env.ts` — never `import.meta.env` directly | `get_symbol src/lib/env.ts env` |
-| Feature API module | One file per feature, returns `ApiResult<T>` | `get_symbol src/features/[feature]/api/[feature]Api.ts [fn]` |
-| Store action pattern | set loading → call API → if !ok set error → if ok set state | `get_symbol src/features/[feature]/[feature].store.ts [action]` |
+| Feature API module | `src/features/[f]/api/[f]Api.ts` — returns `ApiResult<T>`, never throws | `get_symbol src/features/[feature]/api/[feature]Api.ts [fn]` |
+| Store action pattern | set loading → call API → if !ok set error → if ok update normalized state | `get_symbol src/features/[feature]/[feature].store.ts [action]` |
+| Narrow selector | `useFooStore((s) => s.field)` — never `useFooStore()` (whole store) | `get_symbol src/features/[feature]/[feature].store.ts` |
 | UI error display | `addToast()` in ui.store — never inline error divs in components | `get_symbol src/stores/ui.store.ts addToast` |
+| Password field | Always `<PasswordInput>` — never bare `<input type="password">` | `get_symbol src/components/PasswordInput.tsx PasswordInput` |
 | Component states | Every component: loading → error → empty → data | `get_symbol src/pages/Dashboard.tsx Dashboard` |
 
 ---

@@ -1,5 +1,7 @@
 # Agent Prompt
 
+> **Required reading before implementing:** `rules/agent-rules.md` (constraints), `docs/agent-pattern.md` (code shapes), `docs/ai-app-checklist.md` (LLM feature checklist).
+
 Design agent workflows with clear guardrails.
 
 Required architecture:

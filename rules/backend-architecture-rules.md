@@ -133,9 +133,37 @@ Rules:
 
 ---
 
-## 3. Logging — one line per module
+## 3. Logging — levels, context, and safety
 
-`configure_logging()` called once in `main.py`. Every service uses `logger = logging.getLogger(__name__)` — never `print()`. Never log secrets or expose stack traces in API responses.
+`configure_logging()` called once in `main.py`. Every module uses `logger = logging.getLogger(__name__)` — never `print()`.
+
+**Log level rules:**
+
+| Level | When to use | Example |
+|-------|------------|---------|
+| `DEBUG` | Internal state useful for tracing (dev only) | `logger.debug("JWT payload: %s", payload)` |
+| `INFO` | Normal business events worth recording | `logger.info("User registered id=%s", user_id)` |
+| `WARNING` | Unexpected but recoverable — investigate later | `logger.warning("Skipping malformed line in users.jsonl")` |
+| `ERROR` | Failure that needs attention — always with `exc_info=True` | `logger.error("Open-Meteo timeout: %s", exc, exc_info=True)` |
+
+**What to log (safe):** user_id, request path, operation name, duration, error type.
+**Never log:** passwords, tokens, API keys, full request bodies, email addresses, PII.
+
+**Empty catch blocks are forbidden.** Every `except` must do at least one of: log the error, return an error result, or re-raise. Silent swallowing hides bugs.
+```python
+# WRONG
+try:
+    result = call()
+except Exception:
+    pass          # ← silent swallow
+
+# CORRECT
+try:
+    result = call()
+except SomeError as exc:
+    logger.error("call failed: %s", exc, exc_info=True)
+    raise HTTPException(status_code=502, detail="Service unavailable.") from exc
+```
 
 ---
 
@@ -178,6 +206,23 @@ Rules:
 - URL prefix `/api/v1` set once in `main.py` — never hardcoded in feature routers.
 - Use `response_model=` on all endpoints for automatic output validation.
 
+**What "validate input" means in a route handler:**
+Input validation = Pydantic schemas only. FastAPI runs the schema automatically. Do NOT add extra checks in the handler:
+```python
+# WRONG — business logic in handler
+@router.post("/register")
+async def register(body: RegisterRequest):
+    if len(body.username) < 3:      # ← move to Pydantic field_validator
+        raise HTTPException(400, "too short")
+    return await service.register(body)
+
+# CORRECT — handler is truly thin
+@router.post("/register", response_model=TokenResponse, status_code=201)
+async def register(body: RegisterRequest) -> TokenResponse:
+    return await service.register(body)
+```
+If extra validation is needed, add a `field_validator` to the schema — not an `if` in the handler.
+
 ---
 
 ## 5. Schemas — Pydantic at every boundary
@@ -208,6 +253,31 @@ Rules:
 - Never trust unvalidated integration payloads — parse them through schemas.
 - Use `Field(...)` for constraints: min/max length, regex, ge/le.
 - Keep API schemas stable — frontend depends on these shapes.
+
+**Password field rules (mandatory when schema includes a password):**
+```python
+import re
+from pydantic import field_validator
+
+class RegisterRequest(BaseModel):
+    password: str = Field(..., min_length=8, max_length=72)  # 72 = bcrypt byte limit
+
+    @field_validator("password")
+    @classmethod
+    def password_strength(cls, v: str) -> str:
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Password must be 72 characters or fewer.")
+        if not re.search(r"[A-Za-z]", v):
+            raise ValueError("Password must contain at least one letter.")
+        if not re.search(r"\d", v):
+            raise ValueError("Password must contain at least one digit.")
+        if not re.search(r"[@$!%*#?&^_\-]", v):
+            raise ValueError("Password must contain at least one special character (@$!%*#?&^_-).")
+        return v
+```
+- `max_length=72` on the Field prevents bcrypt's hard byte limit from being reached.
+- The `field_validator` also checks byte length (for non-ASCII passwords) and enforces complexity.
+- Catch `ValueError` from `pwd_context.hash()` in the service as a safety net → `HTTPException(400)`.
 
 ---
 
@@ -240,6 +310,15 @@ Rules:
 - Use small private helper methods inside services to reduce duplication.
 - Log detailed failure context inside service exception handlers.
 - Services are testable in isolation — no direct `Request` objects in service signatures.
+- **A service must never call another feature's service directly.**
+  If two services need shared logic, extract it to a pure helper function in `app/core/` or a shared module — not a service-to-service call. This prevents circular dependencies and keeps feature modules independent.
+  ```python
+  # WRONG — service calling another feature's service
+  from app.features.users.service import get_user   # ← cross-feature service call
+
+  # CORRECT — shared pure helper
+  from app.core.helpers import resolve_user_id      # ← extracted to core
+  ```
 
 ---
 
@@ -276,24 +355,46 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 
 async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    logger.error("Unhandled exception: %s", exc, exc_info=True)
-    return JSONResponse(
-        status_code=500,
-        content={"detail": "An unexpected error occurred.", "request_id": get_request_id(request)},
-    )
+    logger.error("Unhandled exception on %s %s: %s", request.method, request.url.path, exc, exc_info=True)
+    from app.core.config import settings  # local import avoids circular dep at module load
+    detail = f"{type(exc).__name__}: {exc}" if settings.DEBUG else "An unexpected error occurred."
+    return JSONResponse(status_code=500, content={"detail": detail})
 
 # Register in main.py
 app.add_exception_handler(Exception, global_exception_handler)
 ```
 
-Standard error shape: `{"detail": string, "request_id": string}`
+Standard error shape: `{"detail": string}`
+
+**Three handlers required — register in this order in main.py:**
+1. `RequestValidationError` → `validation_error_handler` — flattens 422 Pydantic errors into a single readable string
+2. `AppError` → `app_error_handler` — converts domain errors to JSON
+3. `Exception` → `global_exception_handler` — catch-all, DEBUG-aware
+
+```python
+async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    messages = []
+    for error in exc.errors():
+        loc = " → ".join(str(p) for p in error["loc"] if p != "body")
+        msg = error["msg"]
+        messages.append(f"{loc}: {msg}" if loc else msg)
+    return JSONResponse(status_code=422, content={"detail": " | ".join(messages)})
+```
+
+**DEBUG mode rule (mandatory):**
+- `Settings` must have `DEBUG: bool = False` with default `False`.
+- `.env` for development must set `DEBUG=True` and `ENV=development`.
+- When `DEBUG=True`: global handler returns `"TypeName: message"` — exact exception visible in the response.
+- When `DEBUG=False` (production): global handler returns only `"An unexpected error occurred."` — no internal detail.
+- This means: during development, a 500 immediately shows the real error in the response body without needing to check server logs.
 
 Rules:
 - Catch integration/provider errors inside services, not in routes.
 - Convert them to `HTTPException` with user-safe messages.
 - All unhandled exceptions caught by global handler — no stack traces to clients.
-- Log detailed failure server-side with `exc_info=True`.
-- Never expose raw provider errors, SDK messages, or internal paths to clients.
+- Log detailed failure server-side with `exc_info=True` regardless of DEBUG.
+- Never expose raw provider errors, SDK messages, or internal paths to clients in production.
+- `DEBUG=True` is only safe in development — never deploy with `DEBUG=True`.
 
 ---
 
@@ -437,6 +538,29 @@ Rules:
 
 ---
 
+## 13. Password hashing — use bcrypt directly, never passlib
+
+`passlib` is unmaintained and incompatible with `bcrypt>=4.0`. **Never use passlib.** Use `bcrypt` directly:
+
+```python
+# requirements.txt
+bcrypt>=3.2.0
+
+# service.py
+import bcrypt
+
+def _hash_password(plain: str) -> str:
+    return bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+def _verify_password(plain: str, hashed: str) -> bool:
+    return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
+```
+
+This works with bcrypt 3.x and 4.x without any version pinning or passlib wrapper.
+Never use `passlib.context.CryptContext` — it causes `ValueError: password cannot be longer than 72 bytes` on short passwords when bcrypt>=4.0 is installed.
+
+---
+
 ## Done criteria
 
 - [ ] `main.py` contains only app setup — no business logic, no `os.getenv()`.
@@ -447,6 +571,9 @@ Rules:
 - [ ] Business logic in services, not in routes.
 - [ ] Integration errors caught in services, converted to `HTTPException` with user-safe messages.
 - [ ] No raw provider errors or stack traces in API responses.
+- [ ] Password schemas: `max_length=72`, `field_validator` for strength (letter + digit + special char).
+- [ ] Password hashing uses `bcrypt` directly (`bcrypt.hashpw` / `bcrypt.checkpw`) — no passlib.
+- [ ] Dev `.env` sets `DEBUG=True` and `ENV=development`.
 - [ ] Streaming uses typed event models (`start`, `delta`, `final`, `error`).
 - [ ] File writes use temp-file-then-rename pattern.
 - [ ] Background tasks prevent duplicate runs and log failures.

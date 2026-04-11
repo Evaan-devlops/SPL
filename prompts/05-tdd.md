@@ -72,7 +72,7 @@ Write tests for critical paths only. Avoid verbose, low-value tests:
 pytest --cov=app --cov-report=term-missing
 
 # Frontend
-npm run test -- --coverage
+npx vitest run --coverage
 ```
 
 Output expected: all tests green, coverage report visible, no uncovered critical paths.

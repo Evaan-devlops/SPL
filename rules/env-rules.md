@@ -21,6 +21,18 @@
 5. Backend config must be centralized
 - Read env vars in one settings module (e.g., `app/core/settings.py`).
 - Inject settings into services/routes instead of reading env everywhere.
+- Required secrets must have **no default value** in `Settings` — pydantic-settings raises `ValidationError` at startup if they are missing. Never hide a missing secret behind a fallback string.
+  ```python
+  # CORRECT — startup fails immediately if SECRET_KEY is not set
+  class Settings(BaseSettings):
+      SECRET_KEY: str          # no default → required
+      DATABASE_URL: str        # no default → required
+      DEBUG: bool = False      # safe default → optional
+
+  # WRONG — missing secret silently replaced with a broken default
+  class Settings(BaseSettings):
+      SECRET_KEY: str = "changeme"   # ← never do this in production code
+  ```
 
 6. Keep env scope minimal
 - Frontend must only receive non-secret, public configuration.
