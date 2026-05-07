@@ -4,7 +4,41 @@ Load this file when: writing DB queries, LLM service calls, embedding pipelines,
 
 ---
 
-## 1. Database — prevent N+1 queries
+## 0. Database — postgres.js (Fastify/Bun stack)
+
+postgres.js uses prepared statements by default and pools connections automatically.
+
+```typescript
+// BAD — N+1: one query per item in a loop
+for (const id of securityIds) {
+  const row = await sql`SELECT * FROM stock_list WHERE security_id = ${id}`
+}
+
+// GOOD — single query with ANY array
+const rows = await sql`SELECT * FROM stock_list WHERE security_id = ANY(${securityIds})`
+
+// GOOD — batch insert
+await sql`INSERT INTO candles_30s ${sql(candles, "security_id", "exchange", "open", "high", "low", "close", "candle_time")}`
+
+// GOOD — upsert
+await sql`
+  INSERT INTO candles_30s (security_id, exchange, open, high, low, close, candle_time)
+  VALUES (${c.securityId}, ${c.exchange}, ${c.open}, ${c.high}, ${c.low}, ${c.close}, ${c.candleTime})
+  ON CONFLICT (security_id, exchange, candle_time) DO UPDATE
+  SET open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low, close = EXCLUDED.close
+`
+```
+
+Rules:
+- Never build SQL strings with interpolation — always use tagged template literals.
+- For bulk inserts: use `sql(array, ...columns)` helper — not a loop of individual inserts.
+- Use `ANY(${array})` for IN-style queries on arrays.
+- Configure pool size explicitly: `postgres(url, { max: 20, idle_timeout: 30 })`.
+- Use transactions for multi-statement writes: `await sql.begin(sql => [...])`.
+
+---
+
+## 1. Database — prevent N+1 queries (SQLAlchemy/Python)
 
 An N+1 occurs when a loop triggers one query per item instead of one query for all items.
 

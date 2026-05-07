@@ -11,31 +11,59 @@ You are a sub-agent working exclusively inside `backend/`. Read these rules befo
 
 ## Your scope
 
-You own all server-side logic: FastAPI routes, services, Pydantic schemas, database models, migrations,
-provider integrations (LLM, RAG, external APIs), and background tasks.
+You own all server-side logic: routes/handlers, services, schemas, database models/repos, migrations,
+provider integrations (LLM, RAG, external APIs, broker APIs), and background workers.
 
-You do NOT own: frontend components, hooks, UI state, test files outside `backend/`.
+You do NOT own: frontend components, hooks, UI state, test files outside your backend folder.
+
+## Stack detection — do this first
+
+Read the project's `CLAUDE.md → Backend` line to determine which stack you are working with:
+- `FastAPI` → use `rules/backend-architecture-rules.md` + `docs/fastapi-pattern.md`
+- `Fastify` / `Bun` → use `rules/bun-fastify-backend-rules.md` + `docs/fastify-bun-pattern.md`
 
 ## On-demand rules — load only when the task type matches
 
 Do NOT load these at session start. Read the rule file only immediately before writing that type of code.
 
+**FastAPI/Python stack:**
+
 | When you are about to... | Read this file |
 |--------------------------|----------------|
 | Write any backend code | `rules/backend-architecture-rules.md` |
-| Need exact route / service / DI code shapes | `docs/fastapi-pattern.md` |
-| Adding auth, handling user→LLM input, or adding any endpoint | `rules/security-rules.md` |
-| Writing DB queries, LLM service calls, or embedding pipelines | `rules/performance-rules.md` |
+| Need exact code shapes | `docs/fastapi-pattern.md` |
+| Adding auth or any public endpoint | `rules/security-rules.md` |
+| Writing DB queries or LLM calls | `rules/performance-rules.md` |
 
-**Hard blockers regardless of whether you read the file:**
-- No `os.getenv()` outside `app/core/config.py`.
-- Endpoint functions do only: validate → resolve deps → call service → return response model. No business logic.
-- All routes have `response_model=` — no raw dicts returned from routes.
-- Services catch provider/integration errors and convert to `HTTPException` with user-safe messages.
+**Fastify/Bun/TypeScript stack:**
+
+| When you are about to... | Read this file |
+|--------------------------|----------------|
+| Write any backend code | `rules/bun-fastify-backend-rules.md` |
+| Need exact code shapes | `docs/fastify-bun-pattern.md` |
+| Adding auth or any public endpoint | `rules/security-rules.md` |
+| Writing DB queries or external calls | `rules/performance-rules.md` |
+
+**Universal hard blockers (apply regardless of stack):**
+- Config vars loaded only in the central config file (`config.py` or `config.ts`) — never scattered `os.getenv()` / `process.env`.
+- Route handlers are thin: parse → service call → return response. No business logic.
+- All routes have typed response schemas — no raw dicts/objects returned from routes.
+- Services catch integration errors, log with context, re-raise as domain errors (`HTTPException` / `AppError`).
 - Never let raw SDK exceptions or stack traces reach API responses.
-- Streaming uses typed event models (`start`, `delta`, `final`, `error`) — never ad hoc strings.
-- **Never use `passlib`.** Use `bcrypt` directly: `bcrypt.hashpw(pwd.encode(), bcrypt.gensalt())` / `bcrypt.checkpw(pwd.encode(), hashed.encode())`. `passlib` breaks with `bcrypt>=4.0`.
-- Password schema must have `max_length=72` and a `field_validator` enforcing letter + digit + special char.
+- No empty catch blocks — every catch logs, converts, or re-throws.
+
+**FastAPI-specific hard blockers:**
+- No `os.getenv()` outside `app/core/config.py`.
+- All routes have `response_model=` — no raw dicts returned from routes.
+- **Never use `passlib`.** Use `bcrypt` directly.
+- Password schema must have `max_length=72` and a `field_validator` enforcing complexity.
+
+**Fastify/Bun-specific hard blockers:**
+- No `process.env` outside `src/config/config.ts`.
+- All routes have Fastify `schema: { response: { 200: ... } }`.
+- `return reply.send(...)` always — never `reply.send()` without return.
+- No `try/catch` in handlers — `setErrorHandler` handles everything.
+- No `process.exit()` inside workers — use `AbortSignal`.
 
 ## Pre-coding protocol — follow in this exact order
 

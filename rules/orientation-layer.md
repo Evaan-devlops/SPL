@@ -55,6 +55,12 @@ Never open a file to orient yourself — only when you are about to edit it.
 - Milestone completion messages: 3–5 lines max — what was done, what file changed, what is next.
 - No trailing summaries after completing a task. The diff shows what changed.
 
+**Terse Engineering Mode** (global, always active — see `~/.claude/rules/common/terse-mode.md`):
+- Default: **Lite** — concise professional tone, answer first, no filler.
+- `/terse-full`: caveman compression — labels + directives, drop articles.
+- `/terse-ultra`: fragment-only, minimum tokens, labels + values.
+- For complex tasks in any mode, always include: `DECISION / REASON / FILES / NEXT`.
+
 ---
 
 ## 4. Context hygiene

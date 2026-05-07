@@ -35,7 +35,7 @@ A task is done only when all applicable checks pass:
   → Verify: `search_symbols useXxxStore` — every call must have a selector `(s) => s.field`, not `(s) => s`.
 - `tsc --noEmit` passes.
 
-4. Backend architecture compliance (backend tasks — applies where relevant)
+4a. Backend architecture compliance — FastAPI/Python (applies where relevant)
 - `main.py` contains only: app creation, logging setup, middleware, router mount, health endpoint.
 - No `os.getenv()` outside `app/core/config.py`.
 - All response models defined as Pydantic schemas — no raw dicts returned from routes.
@@ -57,6 +57,25 @@ A task is done only when all applicable checks pass:
 - Three exception handlers registered in `main.py`: `RequestValidationError` → flat string, `AppError` → JSON, `Exception` → DEBUG-aware catch-all.
 - `CORS_ORIGINS` set via env — never `allow_origins=["*"]` in production.
 - Required secrets have no default in `Settings` — startup fails fast if missing.
+
+4b. Backend architecture compliance — Fastify/Bun/TypeScript (applies where relevant)
+- No `process.env` outside `src/config/config.ts`.
+- Config validated with Zod at startup — missing required vars crash with a clear message.
+- `buildServer` is a factory function — not a module-level Fastify singleton.
+- All routes have `schema: { response: { 200: ... } }` — no untyped responses.
+- Route handlers are thin: parse input → call service → `return reply.send(result)`. No business logic.
+- No `try/catch` in handlers — `setErrorHandler` handles all errors globally.
+- Services catch repo/external errors, log with structured pino fields, throw `AppError`.
+- Repositories use postgres.js tagged template literals exclusively — no string concatenation.
+- No empty `catch` blocks — every catch logs, throws AppError, or re-throws.
+- pino only — no `console.log`, `console.error`, or `console.warn` anywhere.
+- Logging never includes tokens, passwords, or PII.
+- Workers receive `AbortSignal` — no `process.exit()` inside workers.
+- WebSocket hub cleans up closed clients on the `close` event.
+- Dev `.env` has `ENV=development` — error-handler returns real message in development, generic message in production.
+- Error shape: `{ "error": string, "code"?: string }` — consistent across all routes.
+- `bun run typecheck` (tsc --noEmit) passes with zero errors.
+- `bun test` passes with zero failures.
 
 5. Performance compliance (backend tasks with DB queries or LLM calls)
 - No DB queries inside loops — relationships loaded with `selectinload`/`joinedload`.

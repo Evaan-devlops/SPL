@@ -4,8 +4,9 @@
 
 - **Name:** [project-name]
 - **Frontend:** React + TypeScript + Vite + Tailwind — runs on `http://localhost:5173`
-- **Backend:** FastAPI — runs on `http://localhost:8000`
-- **API prefix:** `/api/v1`
+- **Backend:** [FastAPI — runs on `http://localhost:8000`] OR [Fastify (Bun) — runs on `http://localhost:8080`]
+- **Backend folder:** [`backend/`] OR [`ts-backend/`]
+- **API prefix:** `/api/v1` OR `/api`
 - **Database:** [e.g. PostgreSQL / SQLite / none]
 - **AI provider:** [e.g. Anthropic / OpenAI / none]
 - **SPL_VERSION:** 1.2.0
@@ -102,7 +103,8 @@ python SPL/scripts/generate_contracts.py <project_root>
 | Code review checklist | `SPL/prompts/09-code-review.md` |
 | Final verify | `SPL/prompts/08-verify.md` |
 | **Rule scoping — which rules belong to which agent** | `SPL/rules/rule-manifest.md` |
-| Backend architecture | `SPL/rules/backend-architecture-rules.md` |
+| Backend architecture (FastAPI/Python) | `SPL/rules/backend-architecture-rules.md` |
+| Backend architecture (Fastify/Bun/TS) | `SPL/rules/bun-fastify-backend-rules.md` |
 | Security rules | `SPL/rules/security-rules.md` |
 | Performance rules | `SPL/rules/performance-rules.md` |
 | Tailwind rules | `SPL/rules/tailwind-rules.md` |
@@ -110,6 +112,7 @@ python SPL/scripts/generate_contracts.py <project_root>
 | HTTP layer rules | `SPL/rules/http-layer-rules.md` |
 | Zustand rules | `SPL/rules/zustand-rules.md` |
 | FastAPI code shapes | `SPL/docs/fastapi-pattern.md` |
+| Fastify/Bun code shapes | `SPL/docs/fastify-bun-pattern.md` |
 | React code shapes | `SPL/docs/react-pattern.md` |
 | HTTP layer code shapes | `SPL/docs/http-layer-pattern.md` |
 | Progress template | `SPL/docs/progress-template.md` |
@@ -186,12 +189,12 @@ Stop. Do not continue until user runs `/compact`.
 
 These apply in every session regardless of stage:
 
-- No secrets or API keys in source code, logs, or error responses — all config via `.env` + `app/core/config.py`.
-- No `fetch()` outside `src/lib/http/client.ts`.
-- No `os.getenv()` outside `app/core/config.py`.
-- All routes have `response_model=` — no raw dicts from routes.
+- No secrets or API keys in source code, logs, or error responses — all config via `.env` + central config module.
+- No `fetch()` outside `src/lib/http/client.ts` (frontend).
+- **FastAPI:** No `os.getenv()` outside `app/core/config.py`. All routes have `response_model=`.
+- **Fastify/Bun:** No `process.env` outside `src/config/config.ts`. All routes have `schema: { response: { 200: ... } }`.
 - Route handlers are thin: validate → resolve deps → call service → return. No business logic.
-- Provider errors caught in services, converted to `HTTPException` with user-safe messages.
+- Provider errors caught in services, converted to domain errors (`HTTPException` / `AppError`) with user-safe messages.
 - No raw SDK exceptions or stack traces in API responses.
 - No git automation — do not push, pull, create branches, or manage worktrees.
 - No code echoing in responses — write to files with tools, describe the change in one sentence.

@@ -20,11 +20,23 @@ Do not over-optimize. Readable beats clever. Explicit beats terse.
 - No comments that restate what the code does — name so the code reads itself.
 - `async def` for I/O-bound work only — not by default on every function.
 
-## Backend-specific
-- Provider-specific code (LLM, external APIs) isolated in `app/ai/providers/` — never inline in routes or services.
-- Migrations are one-direction — never modify an existing migration file.
-- WebSocket message payloads versioned when the format may evolve.
-- Stream parsing logic in a dedicated module — not inline in route handlers.
+## Backend-specific (all stacks)
+- Provider/integration code isolated in its own module — never inline in routes or services.
+- Migrations are one-direction — never modify an existing migration file, only add new ones.
+- WebSocket message payloads are discriminated unions with an explicit `type` field — versioned when format may evolve.
+- Stream/binary parsing logic in a dedicated module — not inline in route handlers.
+- No `process.exit()` or `os._exit()` in workers — use AbortSignal/graceful shutdown.
+
+## FastAPI/Python-specific
+- `app/ai/providers/` for LLM adapters — never imported directly in routes or services.
+- `requirements.txt` pinned — no floating `>=` ranges in production deps unless intentional.
+
+## Fastify/Bun/TypeScript-specific
+- `src/config/config.ts` is the only file allowed to read `process.env`.
+- `buildServer()` is a factory function — Fastify instance must never be a module-level export.
+- All Zod schemas in `src/api/schemas/` — never inline schema definitions in handler files.
+- postgres.js tagged templates only — no raw SQL string building.
+- pino structured logging — no `console.*` calls in source files.
 
 ## LLM / RAG / Agent
 - Every tool has an explicit typed input/output schema.

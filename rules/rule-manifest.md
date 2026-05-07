@@ -39,7 +39,8 @@ writing the code type that triggers it. The trigger column tells you exactly whe
 | `rules/naming.md` | All | on-demand | Creating a new file or directory |
 | `rules/api-contracts.md` | Orch | always | — |
 | `rules/env-rules.md` | Orch, BE | on-demand | Adding or renaming any environment variable |
-| `rules/backend-architecture-rules.md` | BE | on-demand | Writing any backend route, service, schema, or model |
+| `rules/backend-architecture-rules.md` | BE (FastAPI/Python) | on-demand | Writing any FastAPI route, service, Pydantic schema, or SQLAlchemy model |
+| `rules/bun-fastify-backend-rules.md` | BE (Fastify/Bun) | on-demand | Writing any Fastify handler, service, Zod schema, or postgres.js repository |
 | `rules/security-rules.md` | BE, Orch | on-demand | Adding auth, any endpoint that calls an LLM, handling user input that reaches LLM, new public endpoint |
 | `rules/performance-rules.md` | BE | on-demand | Writing DB queries, LLM service calls, or embedding pipelines |
 | `rules/rag-rules.md` | BE | on-demand | Building or modifying a RAG pipeline or embedding store |
@@ -67,6 +68,10 @@ Never include in a BE prompt:
 - `rules/zustand-rules.md`
 - `docs/react-pattern.md`
 - `docs/http-layer-pattern.md`
+
+**Stack-specific:** The BE agent checks the project's `CLAUDE.md → Backend` line to determine stack.
+- FastAPI/Python → reads `rules/backend-architecture-rules.md` + `docs/fastapi-pattern.md` on-demand.
+- Fastify/Bun → reads `rules/bun-fastify-backend-rules.md` + `docs/fastify-bun-pattern.md` on-demand.
 
 The BE agent reads on-demand rules itself — the orchestrator does NOT pre-paste them.
 
@@ -131,6 +136,10 @@ Reads on-demand:
 
 4. **If a rule file is not listed here, it is not a rule.** Docs (`docs/`) are reference patterns — they are on-demand only, never always-loaded, and never pasted into prompts wholesale.
 
-5. **orientation-layer.md is the portability boundary.** If you change the stack (FastAPI → Django, React → Vue), you only need to replace the stack-specific rule files. The `orientation-layer.md` stays unchanged — it governs discipline, not implementation patterns. This is the abstraction layer that makes SPL portable.
+5. **orientation-layer.md is the portability boundary.** If you change the stack (FastAPI → Fastify, React → Vue), you only need to replace the stack-specific rule files. The `orientation-layer.md` stays unchanged — it governs discipline, not implementation patterns. This is the abstraction layer that makes SPL portable.
+
+   **Current supported backend stacks:**
+   - FastAPI + Python → `rules/backend-architecture-rules.md` + `docs/fastapi-pattern.md`
+   - Fastify + Bun + TypeScript → `rules/bun-fastify-backend-rules.md` + `docs/fastify-bun-pattern.md`
 
 6. **Validation scripts are enforced, not optional.** `validate_progress.py` and `check_compliance.py` (both in `SPL/scripts/`) must pass after every milestone. They are the mechanical circuit breakers for the convention-based rules. Adding them to a post-task hook is recommended.

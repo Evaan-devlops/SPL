@@ -5,7 +5,12 @@ Runs hard-blocker checks from done-criteria.md automatically.
 Does NOT replace human review — catches the mechanical violations that silently pass.
 
 Usage:
-    python SPL/scripts/check_compliance.py <project_root> [--layer fe|be|tests|all]
+    python SPL/scripts/check_compliance.py <project_root> [--layer fe|be|ts-be|tests|all]
+
+    be      — FastAPI/Python backend (checks backend/)
+    ts-be   — Fastify/Bun/TypeScript backend (checks ts-backend/)
+    fe      — React/TypeScript frontend (checks frontend/)
+    all     — all layers that exist
 
 Exit codes:
     0 — no hard blockers found
@@ -150,11 +155,72 @@ def check_mypy(backend_root: Path):
         fail(f"[BE] mypy failed:\n    {out[:400]}")
 
 
+# ─── TypeScript backend checks (Fastify/Bun) ─────────────────────────────────
+
+def check_no_process_env_outside_config(ts_backend_root: Path):
+    """process.env must only appear in src/config/config.ts."""
+    matches = (
+        grep(r"process\.env", ts_backend_root / "src", "**/*.ts") +
+        grep(r"process\.env", ts_backend_root / "src", "**/*.js")
+    )
+    violations = [
+        f"    {f}:{n}  {line}"
+        for f, n, line in matches
+        if "config/config." not in f and ".test." not in f and ".spec." not in f
+    ]
+    if violations:
+        fail(f"[TS-BE] process.env outside src/config/config.ts:\n" + "\n".join(violations))
+
+
+def check_no_console_log_in_ts_backend(ts_backend_root: Path):
+    """pino only — no console.log/warn/error in TypeScript backend."""
+    matches = grep(r"\bconsole\.(log|warn|error|info|debug)\b", ts_backend_root / "src", "**/*.ts")
+    violations = [
+        f"    {f}:{n}  {line}"
+        for f, n, line in matches
+        if ".test." not in f and ".spec." not in f
+    ]
+    if violations:
+        fail(f"[TS-BE] console.log/warn/error detected (use pino logger):\n" + "\n".join(violations))
+
+
+def check_no_process_exit_in_workers(ts_backend_root: Path):
+    """Workers must not call process.exit() — use AbortSignal."""
+    workers_dir = ts_backend_root / "src" / "workers"
+    if not workers_dir.exists():
+        return
+    matches = grep(r"process\.exit\(", workers_dir, "**/*.ts")
+    violations = [f"    {f}:{n}  {line}" for f, n, line in matches]
+    if violations:
+        fail(f"[TS-BE] process.exit() in workers (use AbortSignal instead):\n" + "\n".join(violations))
+
+
+def check_ts_backend_typecheck(ts_backend_root: Path):
+    """bun run typecheck (tsc --noEmit) must pass."""
+    code, out = run_cmd(["bun", "run", "typecheck"], ts_backend_root)
+    if code == -1:
+        # fallback: try npx tsc directly
+        code, out = run_cmd(["npx", "tsc", "--noEmit"], ts_backend_root)
+    if code == -1:
+        pass  # neither available — skip
+    elif code != 0:
+        fail(f"[TS-BE] typecheck (tsc --noEmit) failed:\n    {out[:400]}")
+
+
+def check_ts_backend_tests(ts_backend_root: Path):
+    """bun test must pass."""
+    code, out = run_cmd(["bun", "test", "--bail"], ts_backend_root)
+    if code == -1:
+        pass  # bun not available
+    elif code != 0:
+        fail(f"[TS-BE] bun test failed:\n    {out[:400]}")
+
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 def main():
     if len(sys.argv) < 2:
-        print("Usage: python check_compliance.py <project_root> [--layer fe|be|tests|all]")
+        print("Usage: python check_compliance.py <project_root> [--layer fe|be|ts-be|all]")
         sys.exit(1)
 
     project_root = Path(sys.argv[1]).resolve()
@@ -166,6 +232,7 @@ def main():
 
     frontend_root = project_root / "frontend"
     backend_root = project_root / "backend"
+    ts_backend_root = project_root / "ts-backend"
 
     if layer in ("fe", "all") and frontend_root.exists():
         print("Checking frontend...")
@@ -175,12 +242,20 @@ def main():
         check_tsc(frontend_root)
 
     if layer in ("be", "all") and backend_root.exists():
-        print("Checking backend...")
+        print("Checking Python backend...")
         check_no_getenv_outside_config(backend_root)
         check_no_passlib(backend_root)
         check_no_raw_dicts_in_routes(backend_root)
         check_ruff(backend_root)
         check_mypy(backend_root)
+
+    if layer in ("ts-be", "all") and ts_backend_root.exists():
+        print("Checking TypeScript backend...")
+        check_no_process_env_outside_config(ts_backend_root)
+        check_no_console_log_in_ts_backend(ts_backend_root)
+        check_no_process_exit_in_workers(ts_backend_root)
+        check_ts_backend_typecheck(ts_backend_root)
+        check_ts_backend_tests(ts_backend_root)
 
     if VIOLATIONS:
         print(f"\n❌ COMPLIANCE FAILURES ({len(VIOLATIONS)}) — fix before marking done:\n")
